@@ -486,6 +486,7 @@
     <!-- 右上角趣味互動快捷鍵 -->
     <div id="fun-actions" class="fun-actions" aria-label="趣味互動">
       <button type="button" id="fun-magic-btn" class="fun-pill fun-pill-party">🪄 魔法變裝</button>
+      <button type="button" id="fun-secret-gift-btn" class="fun-pill fun-pill-party">💌 藏一份驚喜</button>
       <button type="button" id="fun-party-btn" class="fun-pill">🎮 派對遊戲</button>
       <button type="button" id="fun-blindbox-btn" class="fun-pill">🎁 驚喜盲盒</button>
       <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
@@ -735,6 +736,118 @@
             <span id="bb-collection-count" class="panel-code">已收藏 0 / 7 款</span>
           </div>
           <div id="bb-collection-grid" class="bb-collection-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 藏禮物尋找模式浮動橫幅 -->
+    <div id="sg-finder-banner" class="sg-finder-banner" role="status" aria-live="polite">
+      <div class="sg-finder-head">
+        <strong id="sg-finder-title">🎁 這棵樹，藏了一份給你的驚喜</strong>
+        <button type="button" id="sg-finder-exit-btn" class="sg-finder-exit" aria-label="結束尋找模式">離開</button>
+      </div>
+      <div class="sg-meter" aria-hidden="true">
+        <div id="sg-finder-meter-fill" class="sg-meter-fill"></div>
+      </div>
+      <p id="sg-finder-hint" class="sg-finder-hint">旋轉聖誕樹、點點掛飾，越靠近目標燈光越亮 ✨</p>
+    </div>
+
+    <!-- 1. 準備驚喜：藏禮物建立視窗 -->
+    <div id="secret-creator-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sg-creator-title">
+      <div class="party-dialog sg-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="sg-creator-title" class="panel-title">💌 藏一份聖誕驚喜</h2>
+            <span class="panel-code">親手做・免登入・免後端</span>
+          </div>
+          <button type="button" id="secret-creator-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉藏驚喜視窗">×</button>
+        </div>
+
+        <div class="sg-field-grid">
+          <label class="sg-label">
+            <span>朋友名字</span>
+            <input id="sg-to-input" type="text" class="sg-input" maxlength="20" placeholder="例如：小明" />
+          </label>
+          <label class="sg-label">
+            <span>你的名字</span>
+            <input id="sg-from-input" type="text" class="sg-input" maxlength="20" placeholder="例如：Ives" />
+          </label>
+        </div>
+
+        <label class="sg-label">
+          <span>一句祝福（最多 80 字）</span>
+          <textarea id="sg-wish-input" class="wish-input" rows="2" maxlength="80" placeholder="謝謝你今年的陪伴，願你聖誕快樂！"></textarea>
+        </label>
+
+        <label class="sg-label">
+          <span>趣味禮物券（最多 40 字）</span>
+          <input id="sg-voucher-input" type="text" class="sg-input" maxlength="40" placeholder="例如：一次火鍋請客券" />
+        </label>
+        <div id="sg-voucher-presets" class="sg-preset-row"></div>
+
+        <div class="sg-picker-head">
+          <span class="sg-picker-title">選擇要藏進哪一顆掛飾</span>
+          <button type="button" id="sg-quick-decor-btn" class="control-btn">幫我掛上 5 顆彩球</button>
+        </div>
+        <div id="sg-ornament-picker" class="sg-ornament-picker"></div>
+
+        <p class="sg-privacy-note">
+          ⚠️ <strong>隱私提醒：</strong>祝福與禮物券會直接編碼在分享連結中，<strong>拿到連結的人都能讀取</strong>，請勿填入秘密或私人個資。
+        </p>
+
+        <button type="button" id="sg-generate-btn" class="save-card-btn card-download-btn">封存驚喜，產生專屬連結 🎁</button>
+        <p id="sg-creator-status" class="sg-status" role="status"></p>
+
+        <div id="sg-link-box" class="sg-link-box" hidden>
+          <input id="sg-link-input" type="text" class="sg-input" readonly aria-label="專屬分享連結" />
+          <div class="action-row">
+            <button type="button" id="sg-copy-btn" class="control-btn">複製分享連結</button>
+            <button type="button" id="sg-preview-btn" class="save-card-btn">直接試玩好友視角</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 找到後親手拆開緞帶視窗（長按或捏合） -->
+    <div id="sg-unwrap-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sg-unwrap-title">
+      <div class="party-dialog sg-unwrap-dialog">
+        <div class="card-modal-header">
+          <h2 id="sg-unwrap-title" class="panel-title">🎀 找到你的驚喜了！</h2>
+          <button type="button" id="sg-unwrap-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉拆緞帶視窗">×</button>
+        </div>
+        <div class="sg-gift-orb" aria-hidden="true">🎁</div>
+        <p class="sg-unwrap-desc">按住下方按鈕，或對鏡頭<strong>捏合手指</strong>，慢慢拉開緞帶！</p>
+        <div class="sg-meter sg-meter-lg">
+          <div id="sg-unwrap-bar-fill" class="sg-meter-fill"></div>
+        </div>
+        <p id="sg-unwrap-progress-text" class="sg-progress-text">拉開緞帶進度 0%</p>
+        <button type="button" id="sg-unwrap-hold-btn" class="save-card-btn card-download-btn sg-hold-btn">按住拉開緞帶 🎀</button>
+      </div>
+    </div>
+
+    <!-- 3. 揭曉祝福與紀念卡視窗 -->
+    <div id="sg-reveal-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sg-reveal-title">
+      <div class="party-dialog sg-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="sg-reveal-title" class="panel-title">你收到了一份聖誕心意</h2>
+            <span class="panel-code">彩色雪已為你降下 ✨</span>
+          </div>
+          <button type="button" id="sg-reveal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉紀念卡視窗">×</button>
+        </div>
+        <div class="sg-reveal-box">
+          <p id="sg-reveal-wish" class="sg-reveal-wish"></p>
+          <div class="sg-voucher-pill">
+            <span>🎟️ 專屬禮物券</span>
+            <strong id="sg-reveal-voucher"></strong>
+          </div>
+        </div>
+        <div class="card-preview-wrap">
+          <img id="sg-reveal-card-img" class="card-preview-img" alt="你的專屬聖誕心意紀念卡" />
+        </div>
+        <div class="action-row">
+          <a id="sg-reveal-download" class="save-card-btn" href="#" download="gesture-tree-gift.png">保存紀念卡 PNG</a>
+          <button type="button" id="sg-reveal-reply-btn" class="control-btn">回送一份 🎁</button>
         </div>
       </div>
     </div>

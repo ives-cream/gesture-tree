@@ -128,6 +128,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
   const pointerNdc = new THREE.Vector2();
   let downPos = null;
   let pendingOrnamentType = null;
+  let ornamentClickHandler = null;
 
   function handleCanvasPointerDown(e) {
     if (e.target !== canvas) return;
@@ -147,6 +148,15 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointerNdc, camera);
+
+    // 0. 藏禮物模式：優先檢查是否點到樹上的某顆掛飾
+    if (typeof ornamentClickHandler === 'function' && controlState.formation === 'tree') {
+      const hitIdx = ornaments.hitTest(raycaster);
+      if (hitIdx >= 0) {
+        ornamentClickHandler(hitIdx);
+        return;
+      }
+    }
 
     // 1. 若正在選擇裝飾且目前為樹形狀態，優先檢查是否點到樹身掛上裝飾
     if (pendingOrnamentType && controlState.formation === 'tree') {
@@ -202,7 +212,9 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     snowOpacity: INITIAL_SCENE_STATE.snowEnabled ? 1.0 : 0.0,
     snowIntensity: 1.0,
     snowWind: 0.0,
+    rainbowSnowMix: 0.0,
     lightIntensity: INITIAL_SCENE_STATE.lightsBright ? 1.0 : 0.22,
+    proximityBoost: 0.0,
     scatter: INITIAL_SCENE_STATE.formation === 'galaxy' ? 1.0 : 0.0,
     themeWeights: getTargetThemeVector(INITIAL_SCENE_STATE.theme),
   };
@@ -210,6 +222,8 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
   let gestureSnowActive = false;
   let targetSnowIntensity = 1.0;
   let targetSnowWind = 0.0;
+  let rainbowSnowEnabled = false;
+  let targetProximityBoost = 0.0;
 
   let targetThemeWeights = getTargetThemeVector(INITIAL_SCENE_STATE.theme);
   let currentPixelRatio = Math.min(window.devicePixelRatio || 1, profile.maxPixelRatio);
@@ -305,16 +319,19 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     const kGeneral = 1 - Math.exp(-generalRate * delta);
     const kTheme = 1 - Math.exp(-themeRate * delta);
 
-    const targetSnow = controlState.snowEnabled || gestureSnowActive ? 1.0 : 0.0;
+    const targetSnow = controlState.snowEnabled || gestureSnowActive || rainbowSnowEnabled ? 1.0 : 0.0;
     const goalIntensity = gestureSnowActive ? targetSnowIntensity : 1.0;
     const goalWind = gestureSnowActive ? targetSnowWind : 0.0;
+    const targetRainbow = rainbowSnowEnabled ? 1.0 : 0.0;
     const targetLight = controlState.lightsBright ? 1.0 : 0.2;
     const targetScatter = controlState.formation === 'galaxy' ? 1.0 : 0.0;
 
     smoothState.snowOpacity += (targetSnow - smoothState.snowOpacity) * kGeneral;
     smoothState.snowIntensity += (goalIntensity - smoothState.snowIntensity) * kGeneral;
     smoothState.snowWind += (goalWind - smoothState.snowWind) * kGeneral;
+    smoothState.rainbowSnowMix += (targetRainbow - smoothState.rainbowSnowMix) * kGeneral;
     smoothState.lightIntensity += (targetLight - smoothState.lightIntensity) * kGeneral;
+    smoothState.proximityBoost += (targetProximityBoost - smoothState.proximityBoost) * kGeneral;
     smoothState.scatter += (targetScatter - smoothState.scatter) * kScatter;
     smoothState.themeWeights.lerp(targetThemeWeights, kTheme);
 
@@ -324,8 +341,8 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     blendColorTriple(hemiGroundColors, w, hemiLight.groundColor);
     blendColorTriple(keyColors, w, keyLight.color);
     blendColorTriple(rimColors, w, rimLight.color);
-    hemiLight.intensity = 1.55 - w.z * 0.25;
-    rimLight.intensity = 0.75 + w.z * 0.55;
+    hemiLight.intensity = 1.55 - w.z * 0.25 + smoothState.proximityBoost * 0.35;
+    rimLight.intensity = 0.75 + w.z * 0.55 + smoothState.proximityBoost * 0.4;
 
     const frameState = {
       elapsedTime,
@@ -333,7 +350,8 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       snowOpacity: smoothState.snowOpacity,
       snowIntensity: smoothState.snowIntensity,
       snowWind: smoothState.snowWind,
-      lightIntensity: smoothState.lightIntensity,
+      rainbowSnowMix: smoothState.rainbowSnowMix,
+      lightIntensity: Math.min(1.85, smoothState.lightIntensity + smoothState.proximityBoost * 0.65),
       scatter: smoothState.scatter,
       themeWeights: smoothState.themeWeights,
       reducedMotion,
@@ -465,6 +483,8 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       controlState.theme = INITIAL_SCENE_STATE.theme;
       controlState.lightMode = INITIAL_SCENE_STATE.lightMode;
       targetThemeWeights = getTargetThemeVector(INITIAL_SCENE_STATE.theme);
+      rainbowSnowEnabled = false;
+      targetProximityBoost = 0.0;
 
       ornaments.clear();
       zodiacCrown.clear();
@@ -474,6 +494,50 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       dragControls.setAutoRotate(!reducedMotion);
       dragControls.resetView();
       emitState();
+    },
+
+    getOrnamentSnapshot() {
+      return ornaments.getSnapshot();
+    },
+
+    loadOrnamentSnapshot(list) {
+      ornaments.clear();
+      if (Array.isArray(list)) {
+        for (const item of list) {
+          ornaments.addOrnament(item.type, new THREE.Vector3(item.x, item.y, item.z));
+        }
+      }
+      emitState();
+    },
+
+    setOrnamentClickHandler(fn) {
+      ornamentClickHandler = typeof fn === 'function' ? fn : null;
+    },
+
+    setHiddenGiftHighlight(index, proximity = 0) {
+      ornaments.setHiddenGiftHighlight(index, proximity);
+    },
+
+    nudgeOrnament(index) {
+      ornaments.nudgeOrnament(index);
+    },
+
+    triggerConfettiAtOrnament(index) {
+      const pos = ornaments.getWorldPosition(index, new THREE.Vector3());
+      if (pos) effects.triggerConfetti(pos);
+      else effects.triggerConfetti(new THREE.Vector3(0, 2.2, 0.8));
+    },
+
+    getTreeRotationY() {
+      return heroGroup.rotation.y;
+    },
+
+    setProximityGlow(amount) {
+      targetProximityBoost = Math.max(0, Math.min(1, Number(amount) || 0));
+    },
+
+    setRainbowSnow(enabled) {
+      rainbowSnowEnabled = Boolean(enabled);
     },
 
     setZodiac(zodiac) {

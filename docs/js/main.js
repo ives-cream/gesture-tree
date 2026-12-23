@@ -9,6 +9,7 @@ import { initPartyGames } from './ui/partyGames.js';
 import { initAstronomyGuide } from './ui/astronomy.js';
 import { initBlindBox } from './ui/blindBox.js';
 import { initSpecialEffects } from './ui/specialEffects.js';
+import { initSecretGift } from './ui/secretGift.js';
 import { createMusicBoxAudio } from './utils/audio.js';
 import { DEVELOPER_WISHES } from './utils/wishes.js';
 import { createSceneActions } from './controls/gestureActions.js';
@@ -98,6 +99,7 @@ function bootstrap() {
     const gestureEngine = createGestureEngine({ sensitivity: 'relaxed' });
     const pinchCursor = document.getElementById('pinch-cursor');
     const gestureActionLabel = document.getElementById('gesture-action-label');
+    let secretGiftController = null;
 
     // 初始化 MediaPipe Hand Landmarker（僅在按下「開啟手勢魔法」才要求權限）
     const handTracker = createHandTracker(
@@ -111,6 +113,7 @@ function bootstrap() {
             gestureEngine.reset();
             sceneController.setGestureRotating(false);
             sceneController.setGestureSnowControl(false, 1.0, 0.0);
+            secretGiftController?.setPinchUnwrap(false);
             if (pinchCursor) pinchCursor.classList.remove('is-visible');
           }
           window.dispatchEvent(new CustomEvent('gesture-tracker-status', { detail: status }));
@@ -120,6 +123,11 @@ function bootstrap() {
 
           if (gestureActionLabel) {
             gestureActionLabel.textContent = result.statusLabel;
+          }
+
+          // 若正在拆藏起來的禮物緞帶，捏合手勢直接拉開緞帶
+          if (secretGiftController?.setPinchUnwrap(result.pinch.active)) {
+            return;
           }
 
           // 1. 食指旋鈕旋轉（操作時暫停自動旋轉）
@@ -147,7 +155,7 @@ function bootstrap() {
             if (placed?.added) {
               audio.playOrnamentPop();
             } else if (placed?.limitReached) {
-              wishCard.showRandom('MAX_ORNAMENTS = 28', '樹上已掛滿 28 件裝飾囉！可以先清除一些再掛。');
+              wishCard.showRandom('MAX_ORNAMENTS = 28', '樹上已經掛滿 28 件裝飾囉！可以先清除一些再掛。');
             }
           }
 
@@ -171,15 +179,18 @@ function bootstrap() {
     initPartyGames(sceneController, { audio });
     initAstronomyGuide(sceneController, { audio });
     initBlindBox(sceneController, { audio });
+    secretGiftController = initSecretGift(sceneController, { audio, wishCard });
     const disposeSpecials = initSpecialEffects(sceneController, { audio, wishCard });
 
     // 預留全域參考方便除錯與測試
     window.__gestureTree = sceneController;
     window.__gestureTreeActions = actions;
     window.__gestureEngine = gestureEngine;
+    window.__secretGift = secretGiftController;
 
     window.addEventListener('beforeunload', () => {
       disposeSpecials?.();
+      secretGiftController?.dispose?.();
       handTracker.dispose();
       audio.dispose();
       sceneController.dispose();

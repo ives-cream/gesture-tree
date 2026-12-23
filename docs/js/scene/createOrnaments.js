@@ -254,21 +254,64 @@ export function createOrnamentManager() {
     sprite.position.copy(pos);
     sprite.scale.set(0.01, 0.01, 1);
     sprite.renderOrder = 5;
+    sprite.userData.ornamentIndex = items.length;
     group.add(sprite);
 
     items.push({
       obj: sprite,
       type: validType,
+      basePos: pos.clone(),
       baseScale: validType === 'star' ? 0.36 : 0.34,
       bornAt: performance.now(),
       phase: Math.random() * Math.PI * 2,
+      shakeUntil: 0,
     });
 
     return {
       added: true,
+      index: items.length - 1,
       count: items.length,
       limitReached: false,
     };
+  }
+
+  let highlightIndex = -1;
+  let highlightProximity = 0;
+
+  function setHiddenGiftHighlight(index, proximity = 0) {
+    highlightIndex = Number.isInteger(index) ? index : -1;
+    highlightProximity = Math.max(0, Math.min(1, Number(proximity) || 0));
+  }
+
+  function nudgeOrnament(index) {
+    const item = items[index];
+    if (item) item.shakeUntil = performance.now() + 480;
+  }
+
+  function getSnapshot() {
+    return items.map((item, idx) => ({
+      index: idx,
+      type: item.type,
+      x: Math.round(item.basePos.x * 1000) / 1000,
+      y: Math.round(item.basePos.y * 1000) / 1000,
+      z: Math.round(item.basePos.z * 1000) / 1000,
+    }));
+  }
+
+  function getWorldPosition(index, outVec = new THREE.Vector3()) {
+    const item = items[index];
+    if (!item) return null;
+    item.obj.getWorldPosition(outVec);
+    return outVec;
+  }
+
+  function hitTest(raycaster) {
+    if (items.length === 0) return -1;
+    const sprites = items.map((i) => i.obj);
+    const hits = raycaster.intersectObjects(sprites, false);
+    if (hits.length === 0) return -1;
+    const idx = hits[0].object.userData.ornamentIndex;
+    return typeof idx === 'number' ? idx : -1;
   }
 
   function clear() {
@@ -277,12 +320,19 @@ export function createOrnamentManager() {
       group.remove(item.obj);
       item.obj.material.dispose();
     }
+    highlightIndex = -1;
+    highlightProximity = 0;
   }
 
   return {
     group,
     addOrnament,
     clear,
+    getSnapshot,
+    getWorldPosition,
+    hitTest,
+    setHiddenGiftHighlight,
+    nudgeOrnament,
     getCount() {
       return items.length;
     },
@@ -294,15 +344,37 @@ export function createOrnamentManager() {
       const now = performance.now();
       const visibility = Math.max(0, 1 - scatter * 1.25);
 
-      for (const item of items) {
+      for (let idx = 0; idx < items.length; idx++) {
+        const item = items[idx];
         const age = Math.min(1, (now - item.bornAt) / 420);
         const bounce = age < 1 ? 1 + Math.sin(age * Math.PI) * 0.32 * (1 - age) : 1;
         const gentle = reducedMotion ? 1 : 1 + Math.sin(elapsedTime * 2.1 + item.phase) * 0.04;
-        const scale = item.baseScale * bounce * gentle * (0.2 + 0.8 * visibility);
 
+        let extraScale = 1;
+        let tintBoost = 1;
+        if (idx === highlightIndex && highlightProximity > 0.45) {
+          const glowStrength = (highlightProximity - 0.45) / 0.55;
+          const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(elapsedTime * 6.0);
+          extraScale = 1 + glowStrength * (0.18 + pulse * 0.16);
+          tintBoost = 1 + glowStrength * 0.32;
+        }
+
+        const scale = item.baseScale * bounce * gentle * extraScale * (0.2 + 0.8 * visibility);
         item.obj.visible = visibility > 0.02;
         item.obj.scale.set(scale, scale, 1);
         item.obj.material.opacity = visibility;
+        item.obj.material.color.setRGB(tintBoost, tintBoost * (idx === highlightIndex && highlightProximity > 0.65 ? 0.96 : 1), tintBoost * (idx === highlightIndex && highlightProximity > 0.65 ? 0.85 : 1));
+
+        // 錯誤猜測時的可愛左右輕晃
+        if (item.shakeUntil > now) {
+          const left = (item.shakeUntil - now) / 480;
+          const amp = reducedMotion ? 0.02 : 0.08 * left;
+          item.obj.position.x = item.basePos.x + Math.sin(now * 0.045) * amp;
+          item.obj.position.y = item.basePos.y;
+          item.obj.position.z = item.basePos.z;
+        } else {
+          item.obj.position.copy(item.basePos);
+        }
       }
     },
     dispose() {
