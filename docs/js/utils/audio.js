@@ -94,6 +94,16 @@ export function createMusicBoxAudio() {
       playTone(880.0, 0.24, 0.055, 'triangle', 0.06);
     },
 
+    playLightToggle(isBright = true) {
+      if (isBright) {
+        playTone(698.46, 0.18, 0.055, 'sine', 0);
+        playTone(1046.5, 0.26, 0.05, 'triangle', 0.05);
+      } else {
+        playTone(659.25, 0.2, 0.045, 'sine', 0);
+        playTone(493.88, 0.26, 0.04, 'sine', 0.06);
+      }
+    },
+
     playGiftOpen() {
       playTone(523.25, 0.22, 0.075, 'triangle', 0);
       playTone(659.25, 0.24, 0.07, 'triangle', 0.08);

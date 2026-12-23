@@ -7,6 +7,7 @@ import { createGestureTreeScene } from './scene/createScene.js';
 import { initPanels } from './ui/panels.js';
 import { initPartyGames } from './ui/partyGames.js';
 import { initAstronomyGuide } from './ui/astronomy.js';
+import { initBlindBox } from './ui/blindBox.js';
 import { createMusicBoxAudio } from './utils/audio.js';
 import { DEVELOPER_WISHES } from './utils/wishes.js';
 import { createSceneActions } from './controls/gestureActions.js';
@@ -168,6 +169,7 @@ function bootstrap() {
     initPanels(sceneController, { audio, wishCard, actions, handTracker, gestureEngine });
     initPartyGames(sceneController, { audio });
     initAstronomyGuide(sceneController, { audio });
+    initBlindBox(sceneController, { audio });
 
     // 預留全域參考方便除錯與測試
     window.__gestureTree = sceneController;

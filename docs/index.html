@@ -485,10 +485,10 @@
     <!-- 右上角趣味互動快捷鍵 -->
     <div id="fun-actions" class="fun-actions" aria-label="趣味互動">
       <button type="button" id="fun-party-btn" class="fun-pill fun-pill-party">🎮 派對遊戲</button>
+      <button type="button" id="fun-blindbox-btn" class="fun-pill">🎁 驚喜盲盒</button>
       <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
       <button type="button" id="fun-howto-btn" class="fun-pill">❓ 怎麼玩</button>
       <button type="button" id="fun-wish-btn" class="fun-pill">🌠 許願流星</button>
-      <button type="button" id="fun-gift-btn" class="fun-pill">🎁 拆禮物</button>
       <button type="button" id="fun-audio-btn" class="fun-pill" aria-pressed="false">♪ 音效：關</button>
     </div>
 
@@ -674,6 +674,62 @@
         <p class="reserved-note">
           替代操作：滑鼠／觸控可左右拖曳旋轉、點擊樹身掛裝飾、點禮物盒爆彩紙、雙擊天空許願流星，也能用下方操作列控制所有場景效果。
         </p>
+      </div>
+    </div>
+
+    <!-- 聖誕驚喜盲盒視窗（點三下拆禮物 / 7 款可收藏禮物卡 / 我的收藏） -->
+    <div id="blindbox-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="blindbox-modal-title">
+      <div class="party-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="blindbox-modal-title" class="panel-title">🎁 聖誕驚喜盲盒</h2>
+            <span class="panel-code">共 7 款・集滿前不重複</span>
+          </div>
+          <button type="button" id="blindbox-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉驚喜盲盒">×</button>
+        </div>
+
+        <div class="party-tabs" style="grid-template-columns:repeat(2,1fr)" role="tablist" aria-label="盲盒分頁">
+          <button type="button" class="party-tab is-active" data-bb-tab="unbox" role="tab" aria-selected="true">🎁 拆盲盒</button>
+          <button type="button" class="party-tab" data-bb-tab="collection" role="tab" aria-selected="false">📚 我的收藏</button>
+        </div>
+
+        <!-- Tab 1: Unbox -->
+        <div class="party-pane is-active" data-bb-pane="unbox">
+          <div id="bb-stage-unbox" class="bb-stage">
+            <button type="button" id="bb-box-visual" class="bb-box-visual" aria-label="點擊搖晃並拆開聖誕盲盒">
+              <span class="bb-lid">🎀</span>
+              <span class="bb-body">🎁</span>
+            </button>
+            <p id="bb-progress-text" class="party-note">已收藏 0 / 7 款 · 集滿前不重複！</p>
+            <button type="button" id="bb-tap-btn" class="save-card-btn card-download-btn">點一下拆盲盒（0 / 3）</button>
+          </div>
+
+          <div id="bb-stage-reveal" class="bb-stage is-hidden">
+            <div id="bb-reveal-card" class="bb-reveal-card">
+              <span id="bb-reveal-new" class="bb-new-badge" data-is-new="true">✨ 新收藏！</span>
+              <span id="bb-reveal-icon" class="bb-reveal-icon">⭐</span>
+              <span id="bb-reveal-tag" class="bb-reveal-tag">SHINY STAR</span>
+              <h3 id="bb-reveal-title" class="bb-reveal-title">聖誕幸運星</h3>
+              <p id="bb-reveal-wish" class="bb-reveal-wish">願你的下一個點子，比想像中更閃亮。</p>
+            </div>
+            <a id="bb-download-link" class="save-card-btn card-download-btn" href="#" download="gesture-tree-gift.png">
+              下載 PNG 禮物卡
+            </a>
+            <div class="action-row">
+              <button type="button" id="bb-open-again-btn" class="control-btn">再開一份</button>
+              <button type="button" id="bb-go-collection-btn" class="control-btn">我的收藏</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: My Collection -->
+        <div class="party-pane" data-bb-pane="collection">
+          <div class="wish-meta-row">
+            <span class="panel-code">localStorage 自動保存</span>
+            <span id="bb-collection-count" class="panel-code">已收藏 0 / 7 款</span>
+          </div>
+          <div id="bb-collection-grid" class="bb-collection-grid"></div>
+        </div>
       </div>
     </div>
 

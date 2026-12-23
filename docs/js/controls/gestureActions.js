@@ -56,7 +56,9 @@ export function createSceneActions(sceneController, extras = {}) {
       } else {
         sceneController.toggleLights();
       }
-      return sceneController.getState().lightsBright;
+      const next = sceneController.getState().lightsBright;
+      audio?.playLightToggle?.(next);
+      return next;
     },
   });
 }
