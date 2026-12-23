@@ -10,6 +10,7 @@ import { initAstronomyGuide } from './ui/astronomy.js';
 import { initBlindBox } from './ui/blindBox.js';
 import { initSpecialEffects } from './ui/specialEffects.js';
 import { initSecretGift } from './ui/secretGift.js';
+import { initAdventCalendar } from './ui/adventCalendar.js';
 import { createMusicBoxAudio } from './utils/audio.js';
 import { DEVELOPER_WISHES } from './utils/wishes.js';
 import { createSceneActions } from './controls/gestureActions.js';
@@ -180,6 +181,7 @@ function bootstrap() {
     initAstronomyGuide(sceneController, { audio });
     initBlindBox(sceneController, { audio });
     secretGiftController = initSecretGift(sceneController, { audio, wishCard });
+    initAdventCalendar(sceneController, { audio });
     const disposeSpecials = initSpecialEffects(sceneController, { audio, wishCard });
 
     // 預留全域參考方便除錯與測試

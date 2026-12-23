@@ -2536,3 +2536,102 @@ body {
   }
 }
 
+/* ===== 2026 聖誕降臨曆（Advent Calendar）===== */
+.advent-dialog {
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  gap: 10px;
+}
+
+.advent-featured-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #f4f8ff, #fff9e8);
+  border: 1px solid rgba(66, 133, 244, 0.2);
+}
+
+.advent-featured-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.advent-featured-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.advent-featured-title {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #132238;
+}
+
+.advent-featured-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3a5270;
+}
+
+.advent-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.advent-door {
+  appearance: none;
+  border: 1.5px solid rgba(15, 39, 71, 0.12);
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: #132238;
+  transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.advent-door:hover {
+  transform: translateY(-2px);
+  border-color: var(--door-accent, #4285F4);
+}
+
+.advent-door.is-opened {
+  background: rgba(66, 133, 244, 0.08);
+  border-color: var(--door-accent, #4285F4);
+}
+
+.advent-door.is-today {
+  box-shadow: 0 0 0 2px #fbbc05;
+}
+
+.advent-door.is-active {
+  background: var(--door-accent, #4285F4);
+  color: #ffffff;
+}
+
+.advent-door.is-locked {
+  opacity: 0.56;
+  background: #f1f5f9;
+}
+
+.advent-num {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.advent-mini-icon {
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+

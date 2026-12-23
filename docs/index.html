@@ -490,6 +490,7 @@
       <a href="./village/" class="fun-pill fun-pill-party" style="text-decoration:none;display:inline-flex;align-items:center;">🏘️ 雪鈴小鎮</a>
       <button type="button" id="fun-party-btn" class="fun-pill">🎮 派對遊戲</button>
       <button type="button" id="fun-blindbox-btn" class="fun-pill">🎁 驚喜盲盒</button>
+      <button type="button" id="fun-advent-btn" class="fun-pill">📅 降臨曆</button>
       <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
       <button type="button" id="fun-howto-btn" class="fun-pill">❓ 怎麼玩</button>
       <button type="button" id="fun-wish-btn" class="fun-pill">🌠 流星雨</button>
@@ -850,6 +851,32 @@
           <a id="sg-reveal-download" class="save-card-btn" href="#" download="gesture-tree-gift.png">保存紀念卡 PNG</a>
           <button type="button" id="sg-reveal-reply-btn" class="control-btn">回送一份 🎁</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 2026 聖誕降臨曆（12/1 – 12/25） -->
+    <div id="advent-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="advent-modal-title">
+      <div class="party-dialog advent-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="advent-modal-title" class="panel-title">📅 2026 聖誕降臨曆</h2>
+            <span id="advent-count" class="panel-code">已開啟 0 / 25 天</span>
+          </div>
+          <button type="button" id="advent-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉降臨曆">×</button>
+        </div>
+
+        <div class="advent-featured-card" role="status" aria-live="polite">
+          <div class="advent-featured-head">
+            <span id="advent-card-icon" class="advent-featured-icon">🎁</span>
+            <div>
+              <span id="advent-card-date" class="panel-code">12 / 1 – 12 / 25</span>
+              <h3 id="advent-card-title" class="advent-featured-title">點開一扇小門，領取今日祝福</h3>
+            </div>
+          </div>
+          <p id="advent-card-text" class="advent-featured-text">依台灣時間每日自動解鎖，進度會保存在本機瀏覽器。</p>
+        </div>
+
+        <div id="advent-grid" class="advent-grid" role="group" aria-label="25 天聖誕降臨曆"></div>
       </div>
     </div>
 
