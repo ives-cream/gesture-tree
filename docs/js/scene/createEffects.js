@@ -64,55 +64,91 @@ export function createInteractiveEffects() {
     pos.needsUpdate = true;
   }
 
-  // ---- 2. 許願流星系統 ----
+  // ---- 2. 許願流星與流星雨系統 ----
   const starTex = createRadialGlowTexture([
     [0, 'rgba(255,255,255,1)'],
     [0.35, 'rgba(255,224,130,0.85)'],
     [1, 'rgba(251,188,5,0)'],
   ]);
 
-  const cometMat = new THREE.SpriteMaterial({
-    map: starTex,
-    transparent: true,
-    depthWrite: false,
-    opacity: 0,
-  });
-  const cometHead = new THREE.Sprite(cometMat);
-  cometHead.scale.set(0.75, 0.75, 1);
-  cometHead.visible = false;
-  cometHead.renderOrder = 5;
-  group.add(cometHead);
+  const MAX_METEORS = 6;
+  const TAIL_POINTS = 14;
+  const meteors = [];
 
-  const TAIL_POINTS = 18;
-  const tailPos = new Float32Array(TAIL_POINTS * 3);
-  const tailGeo = new THREE.BufferGeometry();
-  tailGeo.setAttribute('position', new THREE.BufferAttribute(tailPos, 3));
-  const tailMat = new THREE.PointsMaterial({
-    map: starTex,
-    size: 0.24,
-    color: 0xffe484,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-  });
-  const tailPoints = new THREE.Points(tailGeo, tailMat);
-  tailPoints.visible = false;
-  tailPoints.renderOrder = 5;
-  group.add(tailPoints);
+  for (let m = 0; m < MAX_METEORS; m++) {
+    const headMat = new THREE.SpriteMaterial({
+      map: starTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0,
+    });
+    const head = new THREE.Sprite(headMat);
+    head.scale.set(0.68, 0.68, 1);
+    head.visible = false;
+    head.renderOrder = 5;
+    group.add(head);
 
-  let wishProgress = -1;
-  const WISH_DURATION = 1.45;
+    const tPos = new Float32Array(TAIL_POINTS * 3);
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+    const tMat = new THREE.PointsMaterial({
+      map: starTex,
+      size: 0.22,
+      color: m % 2 === 0 ? 0xffe484 : 0x9be4ff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const tail = new THREE.Points(tGeo, tMat);
+    tail.visible = false;
+    tail.renderOrder = 5;
+    group.add(tail);
+
+    meteors.push({
+      head,
+      headMat,
+      tail,
+      tGeo,
+      tMat,
+      progress: -1,
+      delay: 0,
+      duration: 1.35,
+      startX: -5.4,
+      endX: 5.4,
+      startY: 5.4,
+      dropY: 2.1,
+      z: -1.6,
+    });
+  }
+
+  function launchSingleMeteor(slot, delay = 0, spread = false) {
+    slot.delay = delay;
+    slot.progress = 0;
+    slot.duration = spread ? 1.1 + Math.random() * 0.55 : 1.4;
+    slot.startX = spread ? -6.2 + Math.random() * 2.4 : -5.4;
+    slot.endX = spread ? 4.4 + Math.random() * 2.6 : 5.4;
+    slot.startY = spread ? 4.5 + Math.random() * 2.1 : 5.4;
+    slot.dropY = spread ? 1.9 + Math.random() * 1.4 : 2.1;
+    slot.z = spread ? -2.8 + Math.random() * 1.8 : -1.6;
+    slot.head.visible = true;
+    slot.tail.visible = true;
+  }
 
   function triggerWishStar() {
-    wishProgress = 0;
-    cometHead.visible = true;
-    tailPoints.visible = true;
+    launchSingleMeteor(meteors[0], 0, false);
+  }
+
+  function triggerMeteorShower() {
+    for (let i = 0; i < MAX_METEORS; i++) {
+      launchSingleMeteor(meteors[i], i * 0.22, true);
+    }
   }
 
   return {
     group,
     triggerConfetti,
     triggerWishStar,
+    triggerMeteorShower,
     update(delta) {
       // 更新四色彩紙
       if (confettiLife > 0) {
@@ -138,46 +174,51 @@ export function createInteractiveEffects() {
         }
       }
 
-      // 更新許願流星
-      if (wishProgress >= 0) {
-        wishProgress += delta / WISH_DURATION;
-        if (wishProgress >= 1) {
-          wishProgress = -1;
-          cometHead.visible = false;
-          tailPoints.visible = false;
-          return;
+      // 更新所有流星與星塵尾跡
+      for (const m of meteors) {
+        if (m.progress < 0) continue;
+        if (m.delay > 0) {
+          m.delay -= delta;
+          continue;
+        }
+        m.progress += delta / m.duration;
+        if (m.progress >= 1) {
+          m.progress = -1;
+          m.head.visible = false;
+          m.tail.visible = false;
+          continue;
         }
 
-        const p = wishProgress;
+        const p = m.progress;
         const fade = Math.sin(p * Math.PI);
-        const startX = -5.4;
-        const endX = 5.4;
-        const x = startX + (endX - startX) * p;
-        const y = 5.4 - p * 2.1 + Math.sin(p * Math.PI) * 0.45;
-        const z = -1.6 + Math.sin(p * Math.PI) * 0.6;
+        const x = m.startX + (m.endX - m.startX) * p;
+        const y = m.startY - p * m.dropY + Math.sin(p * Math.PI) * 0.38;
+        const z = m.z + Math.sin(p * Math.PI) * 0.5;
 
-        cometHead.position.set(x, y, z);
-        cometMat.opacity = fade;
+        m.head.position.set(x, y, z);
+        m.headMat.opacity = fade;
 
-        const tPos = tailGeo.attributes.position;
+        const tPos = m.tGeo.attributes.position;
         for (let i = 0; i < TAIL_POINTS; i++) {
-          const tp = Math.max(0, p - i * 0.015);
-          const tx = startX + (endX - startX) * tp;
-          const ty = 5.4 - tp * 2.1 + Math.sin(tp * Math.PI) * 0.45;
-          const tz = -1.6 + Math.sin(tp * Math.PI) * 0.6;
+          const tp = Math.max(0, p - i * 0.017);
+          const tx = m.startX + (m.endX - m.startX) * tp;
+          const ty = m.startY - tp * m.dropY + Math.sin(tp * Math.PI) * 0.38;
+          const tz = m.z + Math.sin(tp * Math.PI) * 0.5;
           tPos.setXYZ(i, tx, ty, tz);
         }
         tPos.needsUpdate = true;
-        tailMat.opacity = fade * 0.8;
+        m.tMat.opacity = fade * 0.8;
       }
     },
     dispose() {
       confettiGeo.dispose();
       confettiMat.dispose();
       starTex.dispose();
-      cometMat.dispose();
-      tailGeo.dispose();
-      tailMat.dispose();
+      for (const m of meteors) {
+        m.headMat.dispose();
+        m.tGeo.dispose();
+        m.tMat.dispose();
+      }
     },
   };
 }

@@ -8,6 +8,7 @@ import { initPanels } from './ui/panels.js';
 import { initPartyGames } from './ui/partyGames.js';
 import { initAstronomyGuide } from './ui/astronomy.js';
 import { initBlindBox } from './ui/blindBox.js';
+import { initSpecialEffects } from './ui/specialEffects.js';
 import { createMusicBoxAudio } from './utils/audio.js';
 import { DEVELOPER_WISHES } from './utils/wishes.js';
 import { createSceneActions } from './controls/gestureActions.js';
@@ -170,6 +171,7 @@ function bootstrap() {
     initPartyGames(sceneController, { audio });
     initAstronomyGuide(sceneController, { audio });
     initBlindBox(sceneController, { audio });
+    const disposeSpecials = initSpecialEffects(sceneController, { audio, wishCard });
 
     // 預留全域參考方便除錯與測試
     window.__gestureTree = sceneController;
@@ -177,6 +179,7 @@ function bootstrap() {
     window.__gestureEngine = gestureEngine;
 
     window.addEventListener('beforeunload', () => {
+      disposeSpecials?.();
       handTracker.dispose();
       audio.dispose();
       sceneController.dispose();

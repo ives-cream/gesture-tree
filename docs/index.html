@@ -485,13 +485,18 @@
 
     <!-- 右上角趣味互動快捷鍵 -->
     <div id="fun-actions" class="fun-actions" aria-label="趣味互動">
-      <button type="button" id="fun-party-btn" class="fun-pill fun-pill-party">🎮 派對遊戲</button>
+      <button type="button" id="fun-magic-btn" class="fun-pill fun-pill-party">🪄 魔法變裝</button>
+      <button type="button" id="fun-party-btn" class="fun-pill">🎮 派對遊戲</button>
       <button type="button" id="fun-blindbox-btn" class="fun-pill">🎁 驚喜盲盒</button>
       <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
       <button type="button" id="fun-howto-btn" class="fun-pill">❓ 怎麼玩</button>
-      <button type="button" id="fun-wish-btn" class="fun-pill">🌠 許願流星</button>
+      <button type="button" id="fun-wish-btn" class="fun-pill">🌠 流星雨</button>
       <button type="button" id="fun-audio-btn" class="fun-pill" aria-pressed="false">♪ 音效：關</button>
     </div>
+
+    <!-- 左上角即時聖誕倒數與星塵軌跡畫布 -->
+    <div id="xmas-countdown" class="xmas-countdown" aria-live="polite">🎄 聖誕倒數計算中…</div>
+    <canvas id="trail-canvas" class="trail-canvas" aria-hidden="true"></canvas>
 
     <!-- 捏合掛飾跟隨指尖的浮動裝飾預覽 -->
     <div id="pinch-cursor" class="pinch-cursor" aria-hidden="true">●</div>

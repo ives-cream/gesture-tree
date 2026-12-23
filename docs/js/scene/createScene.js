@@ -19,6 +19,7 @@ import { createAmbientSnow } from './createSnow.js';
 import { createOrnamentManager } from './createOrnaments.js';
 import { createInteractiveEffects } from './createEffects.js';
 import { createZodiacCrown } from './createZodiacCrown.js';
+import { createAuroraRibbon } from './createAuroraRibbon.js';
 import { createDragRotateController } from '../controls/dragRotate.js';
 
 function getTargetThemeVector(theme) {
@@ -102,6 +103,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
   const ornaments = createOrnamentManager();
   const effects = createInteractiveEffects();
   const zodiacCrown = createZodiacCrown();
+  const auroraRibbon = createAuroraRibbon();
 
   // 隱形圓錐感應體：讓使用者點擊或觸控樹身任意位置都能精準掛上立體裝飾
   const treeHitGeo = new THREE.ConeGeometry(1.78, 3.92, 16);
@@ -119,7 +121,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     zodiacCrown.group,
     treeHitProxy
   );
-  scene.add(snow.points, effects.group);
+  scene.add(snow.points, effects.group, auroraRibbon.group);
 
   // 點擊／輕觸偵測（與左右拖曳區分：位移小於 7px 視為點擊）
   const raycaster = new THREE.Raycaster();
@@ -341,8 +343,12 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     tree.update(frameState);
     star.update(frameState);
     lights.update(frameState);
-    gifts.update(frameState);
+    gifts.update(frameState, delta);
+    ornaments.update(frameState);
+    zodiacCrown.update(frameState, delta);
+    auroraRibbon.update(frameState);
     snow.update(delta, frameState);
+    effects.update(delta);
 
     renderer.render(scene, camera);
   }
@@ -535,6 +541,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       gifts.dispose();
       ornaments.dispose();
       zodiacCrown.dispose();
+      auroraRibbon.dispose();
       effects.dispose();
       treeHitGeo.dispose();
       treeHitMat.dispose();

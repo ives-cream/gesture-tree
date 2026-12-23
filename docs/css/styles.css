@@ -2177,13 +2177,13 @@ body {
   text-decoration: underline;
 }
 
-/* Active Zodiac Tree Badge (top-left, clear of the 3D star crown) */
+/* Active Zodiac Tree Badge (top-left, right below live countdown) */
 .zodiac-badge {
   position: fixed;
-  top: 20px;
+  top: 58px;
   left: 18px;
   z-index: 16;
-  padding: 6px 13px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
   background: var(--glass-bg-strong);
   backdrop-filter: blur(12px);
@@ -2204,11 +2204,47 @@ body {
   transform: translateY(0) scale(1);
 }
 
+.xmas-countdown {
+  position: fixed;
+  top: 20px;
+  left: 18px;
+  z-index: 16;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 16px rgba(15, 39, 71, 0.08);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.trail-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 14;
+  pointer-events: none;
+}
+
 @media (max-width: 1023px) {
-  .zodiac-badge {
+  .xmas-countdown {
     top: 12px;
     left: 10px;
-    padding: 4px 10px;
-    font-size: 11px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+  }
+
+  .zodiac-badge {
+    top: 42px;
+    left: 10px;
+    padding: 4px 9px;
+    font-size: 10.5px;
   }
 }
