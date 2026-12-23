@@ -18,6 +18,7 @@ import { createGiftsUnderTree } from './createGifts.js';
 import { createAmbientSnow } from './createSnow.js';
 import { createOrnamentManager } from './createOrnaments.js';
 import { createInteractiveEffects } from './createEffects.js';
+import { createZodiacCrown } from './createZodiacCrown.js';
 import { createDragRotateController } from '../controls/dragRotate.js';
 
 function getTargetThemeVector(theme) {
@@ -100,6 +101,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
   const snow = createAmbientSnow(profile);
   const ornaments = createOrnamentManager();
   const effects = createInteractiveEffects();
+  const zodiacCrown = createZodiacCrown();
 
   // 隱形圓錐感應體：讓使用者點擊或觸控樹身任意位置都能精準掛上立體裝飾
   const treeHitGeo = new THREE.ConeGeometry(1.78, 3.92, 16);
@@ -108,7 +110,15 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
   treeHitProxy.position.y = 0.44 + 3.92 / 2;
   treeHitProxy.name = 'TreeHitProxy';
 
-  heroGroup.add(tree.group, star.group, lights.group, gifts.group, ornaments.group, treeHitProxy);
+  heroGroup.add(
+    tree.group,
+    star.group,
+    lights.group,
+    gifts.group,
+    ornaments.group,
+    zodiacCrown.group,
+    treeHitProxy
+  );
   scene.add(snow.points, effects.group);
 
   // 點擊／輕觸偵測（與左右拖曳區分：位移小於 7px 視為點擊）
@@ -451,10 +461,31 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       targetThemeWeights = getTargetThemeVector(INITIAL_SCENE_STATE.theme);
 
       ornaments.clear();
+      zodiacCrown.clear();
+      const badge = document.getElementById('zodiac-badge');
+      if (badge) badge.classList.remove('is-visible');
       lights.setMode(INITIAL_SCENE_STATE.lightMode);
       dragControls.setAutoRotate(!reducedMotion);
       dragControls.resetView();
       emitState();
+    },
+
+    setZodiac(zodiac) {
+      zodiacCrown.setZodiac(zodiac);
+      const badge = document.getElementById('zodiac-badge');
+      if (badge && zodiac) {
+        badge.textContent = `${zodiac.symbol} ${zodiac.name} · ${zodiac.element}象守護樹`;
+        badge.style.borderColor = zodiac.color;
+        badge.classList.add('is-visible');
+      } else if (badge) {
+        badge.classList.remove('is-visible');
+      }
+    },
+
+    clearZodiac() {
+      zodiacCrown.clear();
+      const badge = document.getElementById('zodiac-badge');
+      if (badge) badge.classList.remove('is-visible');
     },
 
     setGestureRotating(active) {
@@ -503,6 +534,7 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       lights.dispose();
       gifts.dispose();
       ornaments.dispose();
+      zodiacCrown.dispose();
       effects.dispose();
       treeHitGeo.dispose();
       treeHitMat.dispose();

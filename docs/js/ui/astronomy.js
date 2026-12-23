@@ -349,6 +349,36 @@ export function initAstronomyGuide(sceneController, extras = {}) {
     }
   }
 
+  // 四象元素對應的聖誕樹氛圍變化
+  function applyZodiacToTree(item, closeAfter = false) {
+    sceneController?.setZodiac?.(item);
+
+    if (item.element === '火') {
+      sceneController?.setTheme?.('champagne');
+      sceneController?.setLightMode?.('sparkle');
+      sceneController?.setLightsBright?.(true);
+    } else if (item.element === '土') {
+      sceneController?.setTheme?.('classic');
+      sceneController?.setLightMode?.('breathe');
+      sceneController?.setLightsBright?.(true);
+    } else if (item.element === '風') {
+      sceneController?.setTheme?.('classic');
+      sceneController?.setLightMode?.('wave');
+      sceneController?.setSnowEnabled?.(true);
+    } else {
+      // 水象：極光雪夜沉浸星光
+      sceneController?.setTheme?.('aurora');
+      sceneController?.setLightMode?.('breathe');
+      sceneController?.setLightsBright?.(true);
+    }
+
+    if (closeAfter) {
+      sceneController?.triggerWishStar?.();
+      audio?.playWishStar?.();
+      closeModal();
+    }
+  }
+
   if (gridEl) {
     gridEl.innerHTML = '';
     for (const c of CONSTELLATIONS) {
@@ -361,6 +391,7 @@ export function initAstronomyGuide(sceneController, extras = {}) {
       btn.addEventListener('click', () => {
         selectedId = c.id;
         renderSelectedConstellation();
+        applyZodiacToTree(c, false);
         audio?.playOrnamentPop?.();
       });
       gridEl.appendChild(btn);
@@ -369,14 +400,11 @@ export function initAstronomyGuide(sceneController, extras = {}) {
 
   renderSelectedConstellation();
 
-  // 一鍵套用「星河 + 極光雪夜」沉浸觀星模式
+  // 一鍵套用該星座的專屬 3D 聖誕樹 + 星河觀星模式
   stargazeBtn?.addEventListener('click', () => {
-    sceneController?.setTheme?.('aurora');
+    const item = CONSTELLATIONS.find((c) => c.id === selectedId) || CONSTELLATIONS[9];
+    applyZodiacToTree(item, true);
     sceneController?.setFormation?.('galaxy');
-    sceneController?.setLightsBright?.(true);
-    sceneController?.triggerWishStar?.();
-    audio?.playWishStar?.();
-    closeModal();
   });
 
   // ---- 地科快問快答 ----

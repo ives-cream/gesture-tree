@@ -2176,3 +2176,39 @@ body {
 .bb-col-dl:hover {
   text-decoration: underline;
 }
+
+/* Active Zodiac Tree Badge (top-left, clear of the 3D star crown) */
+.zodiac-badge {
+  position: fixed;
+  top: 20px;
+  left: 18px;
+  z-index: 16;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--gdg-blue);
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(15, 39, 71, 0.1);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.95);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.zodiac-badge.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (max-width: 1023px) {
+  .zodiac-badge {
+    top: 12px;
+    left: 10px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+}
