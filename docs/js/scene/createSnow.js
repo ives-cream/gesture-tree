@@ -1,0 +1,94 @@
+/**
+ * 3D 空間飄雪粒子（支援開關平順淡入淡出、三主題色調微調與 prefers-reduced-motion 降速）
+ */
+
+import * as THREE from 'three';
+import { SCENE_THEMES, THEME_PALETTES } from '../config.js';
+import { createSnowflakeTexture } from './textures.js';
+
+export function createAmbientSnow(profile) {
+  const count = profile.snowParticles;
+  const positions = new Float32Array(count * 3);
+  const speeds = new Float32Array(count);
+  const phases = new Float32Array(count);
+
+  const spreadX = 8.4;
+  const spreadZ = 7.4;
+  const minY = -0.6;
+  const maxY = 5.8;
+
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * spreadX;
+    positions[i * 3 + 1] = minY + Math.random() * (maxY - minY);
+    positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ;
+    speeds[i] = 0.22 + Math.random() * 0.3;
+    phases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  const snowTexture = createSnowflakeTexture();
+  const material = new THREE.PointsMaterial({
+    map: snowTexture,
+    color: THEME_PALETTES[SCENE_THEMES.CLASSIC].snowTint,
+    size: profile.isMobile ? 0.18 : 0.16,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.name = 'AmbientSnowPoints';
+  points.renderOrder = 1;
+
+  const tintClassic = new THREE.Color(THEME_PALETTES[SCENE_THEMES.CLASSIC].snowTint);
+  const tintChampagne = new THREE.Color(THEME_PALETTES[SCENE_THEMES.CHAMPAGNE].snowTint);
+  const tintAurora = new THREE.Color(THEME_PALETTES[SCENE_THEMES.AURORA].snowTint);
+
+  return {
+    points,
+    update(delta, state) {
+      const { elapsedTime, snowOpacity, themeWeights, reducedMotion } = state;
+
+      // 平滑淡入／淡出飄雪，完全隱藏時暫停運算節省手機效能
+      const targetOp = snowOpacity * (0.78 + themeWeights.z * 0.14);
+      material.opacity = targetOp;
+      points.visible = targetOp > 0.008;
+      if (!points.visible) return;
+
+      material.color.setRGB(
+        tintClassic.r * themeWeights.x + tintChampagne.r * themeWeights.y + tintAurora.r * themeWeights.z,
+        tintClassic.g * themeWeights.x + tintChampagne.g * themeWeights.y + tintAurora.g * themeWeights.z,
+        tintClassic.b * themeWeights.x + tintChampagne.b * themeWeights.y + tintAurora.b * themeWeights.z
+      );
+
+      // 支援 prefers-reduced-motion：降低飄雪速度與左右擺幅
+      const speedFactor = reducedMotion ? 0.28 : 1.0;
+      const swayFactor = reducedMotion ? 0.04 : 0.15;
+
+      const posAttr = geometry.attributes.position;
+      for (let i = 0; i < count; i++) {
+        let x = posAttr.getX(i);
+        let y = posAttr.getY(i);
+        const z = posAttr.getZ(i);
+
+        y -= speeds[i] * speedFactor * delta;
+        x += Math.sin(elapsedTime * 0.72 + phases[i]) * swayFactor * delta;
+
+        if (y < minY) {
+          y = maxY;
+          x = (Math.random() - 0.5) * spreadX;
+        }
+
+        posAttr.setXYZ(i, x, y, z);
+      }
+      posAttr.needsUpdate = true;
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+      snowTexture.dispose();
+    },
+  };
+}

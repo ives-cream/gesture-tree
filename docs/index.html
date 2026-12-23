@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gesture Tree｜掌心聖誕 — 打造你的互動聖誕樹</title>
+  <meta
+    name="description"
+    content="Gesture Tree｜掌心聖誕：結合 GDG 四色風格、3D 粒子聖誕樹、星河切換與主題配色的冬季互動網站。"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23eef6ff'/%3E%3Cpolygon points='32,12 16,46 48,46' fill='%2334A853'/%3E%3Crect x='28' y='46' width='8' height='8' rx='2' fill='%236f4b32'/%3E%3Ccircle cx='32' cy='11' r='4.5' fill='%23FBBC05'/%3E%3Ccircle cx='27' cy='28' r='2.8' fill='%234285F4'/%3E%3Ccircle cx='37' cy='34' r='2.8' fill='%23EA4335'/%3E%3Ccircle cx='24' cy='40' r='2.8' fill='%23FBBC05'/%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts（支援繁體中文與等寬程式括號字體，並保留完整系統後備字體） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- 相對路徑載入樣式表，方便部署 GitHub Pages -->
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- 固定相容版本 Three.js（v0.170.0，不使用 latest） -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app-shell" class="app-shell" data-theme="classic">
+    <!-- 三種主題平滑交叉淡變背景層（零突兀跳動） -->
+    <div class="theme-bg theme-bg-classic" aria-hidden="true"></div>
+    <div class="theme-bg theme-bg-champagne" aria-hidden="true"></div>
+    <div class="theme-bg theme-bg-aurora" aria-hidden="true"></div>
+
+    <!-- 頂部四色聖誕燈串裝飾 -->
+    <div class="string-lights-bar" aria-hidden="true">
+      <svg class="string-lights-svg" viewBox="0 0 1440 68" preserveAspectRatio="none">
+        <path
+          class="string-wire"
+          d="M -20 6 Q 180 48 360 12 Q 540 48 720 12 Q 900 48 1080 12 Q 1260 48 1460 6"
+        />
+        <g transform="translate(88, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d1" cx="0" cy="8" r="12" fill="#4285F4" />
+          <ellipse class="bulb-glass bulb-d1" cx="0" cy="7" rx="4.2" ry="6.2" fill="#4285F4" />
+        </g>
+        <g transform="translate(190, 31)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d2" cx="0" cy="8" r="12" fill="#EA4335" />
+          <ellipse class="bulb-glass bulb-d2" cx="0" cy="7" rx="4.2" ry="6.2" fill="#EA4335" />
+        </g>
+        <g transform="translate(292, 23)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d3" cx="0" cy="8" r="12" fill="#FBBC05" />
+          <ellipse class="bulb-glass bulb-d3" cx="0" cy="7" rx="4.2" ry="6.2" fill="#FBBC05" />
+        </g>
+        <g transform="translate(428, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d4" cx="0" cy="8" r="12" fill="#34A853" />
+          <ellipse class="bulb-glass bulb-d4" cx="0" cy="7" rx="4.2" ry="6.2" fill="#34A853" />
+        </g>
+        <g transform="translate(540, 31)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d1" cx="0" cy="8" r="12" fill="#4285F4" />
+          <ellipse class="bulb-glass bulb-d1" cx="0" cy="7" rx="4.2" ry="6.2" fill="#4285F4" />
+        </g>
+        <g transform="translate(650, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d2" cx="0" cy="8" r="12" fill="#EA4335" />
+          <ellipse class="bulb-glass bulb-d2" cx="0" cy="7" rx="4.2" ry="6.2" fill="#EA4335" />
+        </g>
+        <g transform="translate(790, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d3" cx="0" cy="8" r="12" fill="#FBBC05" />
+          <ellipse class="bulb-glass bulb-d3" cx="0" cy="7" rx="4.2" ry="6.2" fill="#FBBC05" />
+        </g>
+        <g transform="translate(900, 31)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d4" cx="0" cy="8" r="12" fill="#34A853" />
+          <ellipse class="bulb-glass bulb-d4" cx="0" cy="7" rx="4.2" ry="6.2" fill="#34A853" />
+        </g>
+        <g transform="translate(1012, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d1" cx="0" cy="8" r="12" fill="#4285F4" />
+          <ellipse class="bulb-glass bulb-d1" cx="0" cy="7" rx="4.2" ry="6.2" fill="#4285F4" />
+        </g>
+        <g transform="translate(1148, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d2" cx="0" cy="8" r="12" fill="#EA4335" />
+          <ellipse class="bulb-glass bulb-d2" cx="0" cy="7" rx="4.2" ry="6.2" fill="#EA4335" />
+        </g>
+        <g transform="translate(1255, 31)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d3" cx="0" cy="8" r="12" fill="#FBBC05" />
+          <ellipse class="bulb-glass bulb-d3" cx="0" cy="7" rx="4.2" ry="6.2" fill="#FBBC05" />
+        </g>
+        <g transform="translate(1358, 22)">
+          <rect class="bulb-cap" x="-3" y="-3" width="6" height="4" rx="1" />
+          <circle class="bulb-halo bulb-d4" cx="0" cy="8" r="12" fill="#34A853" />
+          <ellipse class="bulb-glass bulb-d4" cx="0" cy="7" rx="4.2" ry="6.2" fill="#34A853" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 背景微光、程式括號與柔和雪花裝飾 -->
+    <div class="stage-backdrop-glow" aria-hidden="true"></div>
+    <div class="ambient-decor" aria-hidden="true">
+      <span class="floating-token t-blue hide-mobile" style="top: 15%; left: 24%; font-size: 20px; animation-delay: -1s;">&lt; /&gt;</span>
+      <span class="floating-token t-green hide-mobile" style="top: 19%; right: 24%; font-size: 20px; animation-delay: -3.2s;">{ }</span>
+      <span class="floating-token t-red hide-mobile" style="bottom: 24%; left: 26%; font-size: 18px; animation-delay: -5.4s;">( )</span>
+      <span class="floating-token t-yellow hide-mobile" style="bottom: 26%; right: 25%; font-size: 18px; animation-delay: -2.1s;">[ ]</span>
+      <span class="floating-token t-ice" style="top: 12%; left: 7%; font-size: 16px; animation-delay: -4s;">&lt;tree&gt;</span>
+      <span class="floating-token t-ice" style="top: 13%; right: 7%; font-size: 16px; animation-delay: -6.5s;">&lt;/xmas&gt;</span>
+
+      <span class="floating-flake" style="top: 24%; left: 19%; animation-delay: -0.8s;">❄</span>
+      <span class="floating-flake" style="top: 32%; right: 20%; font-size: 13px; animation-delay: -4.2s;">✻</span>
+      <span class="floating-flake" style="bottom: 34%; left: 22%; font-size: 14px; animation-delay: -7.1s;">❄</span>
+      <span class="floating-flake" style="bottom: 30%; right: 21%; font-size: 17px; animation-delay: -2.6s;">❅</span>
+    </div>
+
+    <!-- 中央 3D 聖誕樹互動舞台 -->
+    <main id="stage-layer" class="stage-layer" aria-label="3D 互動聖誕樹舞台">
+      <canvas
+        id="tree-canvas"
+        tabindex="0"
+        role="img"
+        aria-label="可拖曳旋轉的 3D 粒子聖誕樹，上方有發光星星、螺旋燈串與樹下禮物盒"
+      ></canvas>
+    </main>
+
+    <!-- 頁首標題 -->
+    <header class="site-header">
+      <div class="brand-chip" aria-label="GDG 風格 掌心聖誕">
+        <svg class="gdg-mark" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+          <path d="M13.5 3.5L5 11" stroke="#EA4335" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M5 11L13.5 18.5" stroke="#4285F4" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M22.5 3.5L31 11" stroke="#34A853" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M31 11L22.5 18.5" stroke="#FBBC05" stroke-width="3.6" stroke-linecap="round" />
+        </svg>
+        <span>掌心聖誕</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-code-tag">GDG Style</span>
+      </div>
+
+      <h1 class="site-title">
+        <span class="title-bracket left" aria-hidden="true">&lt;</span>
+        <span>Gesture Tree</span>
+        <span class="title-bracket right" aria-hidden="true">/&gt;</span>
+      </h1>
+      <p class="site-subtitle">打造你的互動聖誕樹</p>
+      <div class="gdg-rule" aria-hidden="true">
+        <span class="c-blue"></span>
+        <span class="c-red"></span>
+        <span class="c-yellow"></span>
+        <span class="c-green"></span>
+      </div>
+
+      <!-- 手機／平板專用面板開關（置於標題下方，不遮擋中央聖誕樹） -->
+      <div id="mobile-panel-triggers" class="mobile-panel-triggers" aria-label="輔助面板快捷按鈕">
+        <button
+          type="button"
+          id="mobile-decor-btn"
+          class="mobile-trigger-btn"
+          aria-controls="decoration-panel"
+          aria-expanded="false"
+        >
+          裝飾盤
+        </button>
+        <button
+          type="button"
+          id="mobile-gesture-btn"
+          class="mobile-trigger-btn"
+          aria-controls="gesture-panel"
+          aria-expanded="false"
+        >
+          手勢預覽
+        </button>
+      </div>
+    </header>
+
+    <!-- 左側裝飾盤與右側手勢預覽（中央完全留給 3D 聖誕樹） -->
+    <div class="workspace-grid">
+      <!-- 左側：裝飾盤 -->
+      <aside id="decoration-panel" class="side-panel" aria-label="裝飾盤">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">裝飾盤</h2>
+            <span class="panel-code">{ ornaments }</span>
+          </div>
+          <span class="panel-badge">互動中</span>
+          <button
+            type="button"
+            class="sheet-close-btn"
+            data-close-sheet
+            aria-label="關閉裝飾盤"
+          >
+            ×
+          </button>
+        </div>
+
+        <section class="panel-section">
+          <p class="section-label">
+            <span>螺旋燈串律動</span>
+            <span class="panel-code">pattern</span>
+          </p>
+          <div class="mode-group" role="group" aria-label="切換燈串律動">
+            <button
+              type="button"
+              id="mode-wave"
+              class="mode-btn is-active"
+              data-light-mode="wave"
+              aria-pressed="true"
+            >
+              波浪
+            </button>
+            <button
+              type="button"
+              id="mode-breathe"
+              class="mode-btn"
+              data-light-mode="breathe"
+              aria-pressed="false"
+            >
+              呼吸
+            </button>
+            <button
+              type="button"
+              id="mode-sparkle"
+              class="mode-btn"
+              data-light-mode="sparkle"
+              aria-pressed="false"
+            >
+              閃爍
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <p class="section-label"><span>視角旋轉</span></p>
+          <div class="action-row">
+            <button
+              type="button"
+              id="btn-auto-rotate"
+              class="control-btn"
+              aria-pressed="true"
+            >
+              <span data-label>自動旋轉：開</span>
+            </button>
+            <button type="button" id="btn-reset-view" class="control-btn">
+              轉正視角
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <p class="section-label">
+            <span>裝飾盤（6 款）</span>
+            <span id="ornament-count" class="panel-code">0 / 28</span>
+          </p>
+          <div class="decor-slots decor-slots-6" role="group" aria-label="選擇要掛上聖誕樹的裝飾">
+            <button type="button" class="decor-slot is-clickable is-selected" data-ornament-type="bauble" data-ornament-label="聖誕球" aria-pressed="true">
+              <span class="slot-dot s-red">●</span>
+              <span>聖誕球</span>
+            </button>
+            <button type="button" class="decor-slot is-clickable" data-ornament-type="star" data-ornament-label="星星" aria-pressed="false">
+              <span class="slot-dot s-yellow">★</span>
+              <span>星星</span>
+            </button>
+            <button type="button" class="decor-slot is-clickable" data-ornament-type="bell" data-ornament-label="鈴鐺" aria-pressed="false">
+              <span class="slot-dot s-gold">🔔</span>
+              <span>鈴鐺</span>
+            </button>
+            <button type="button" class="decor-slot is-clickable" data-ornament-type="candy" data-ornament-label="糖果拐杖" aria-pressed="false">
+              <span class="slot-dot s-candy">🍬</span>
+              <span>糖果拐杖</span>
+            </button>
+            <button type="button" class="decor-slot is-clickable" data-ornament-type="gingerbread" data-ornament-label="薑餅人" aria-pressed="false">
+              <span class="slot-dot s-ginger">🍪</span>
+              <span>薑餅人</span>
+            </button>
+            <button type="button" class="decor-slot is-clickable" data-ornament-type="stocking" data-ornament-label="小襪子" aria-pressed="false">
+              <span class="slot-dot s-green">🧦</span>
+              <span>小襪子</span>
+            </button>
+          </div>
+          <p id="ornament-mode-hint" class="ornament-hint">已選「聖誕球」，點擊樹上即可掛上</p>
+          <div class="action-row">
+            <button type="button" id="btn-auto-hang" class="control-btn">自動掛上</button>
+            <button type="button" id="btn-clear-ornaments" class="control-btn">清除裝飾</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <p class="section-label">
+            <span>寄一個願望</span>
+            <span id="wish-counter" class="panel-code">0 / 60</span>
+          </p>
+          <textarea
+            id="wish-input"
+            class="wish-input"
+            rows="2"
+            maxlength="120"
+            placeholder="寫下你的聖誕願望（最多 60 字，支援繁體中文與 emoji）"
+            aria-label="輸入聖誕願望，最多 60 字"
+          ></textarea>
+          <div class="wish-meta-row">
+            <span id="wish-saved-badge" class="panel-code">尚未填寫</span>
+            <button type="button" id="btn-save-card" class="save-card-btn">保存聖誕卡</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 右側：手勢預覽區（未啟用攝影機） -->
+      <aside id="gesture-panel" class="side-panel" aria-label="手勢預覽">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">手勢預覽</h2>
+            <span class="panel-code">( hand_pose )</span>
+          </div>
+          <span class="panel-badge is-upcoming">預留區</span>
+          <button
+            type="button"
+            class="sheet-close-btn"
+            data-close-sheet
+            aria-label="關閉手勢預覽"
+          >
+            ×
+          </button>
+        </div>
+
+        <section class="panel-section">
+          <div id="camera-stage" class="camera-stage" role="region" aria-label="鏡像攝影機手部辨識預覽">
+            <video id="hand-video" class="hand-video" playsinline muted autoplay></video>
+            <canvas id="hand-overlay" class="hand-overlay"></canvas>
+            <div class="camera-idle-overlay">
+              <div class="camera-placeholder-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+                  <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+                  <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+                </svg>
+              </div>
+              <p class="camera-placeholder-title">本機手部辨識視窗</p>
+              <p class="camera-placeholder-sub">影像只在瀏覽器處理，不會上傳</p>
+            </div>
+          </div>
+
+          <button type="button" id="btn-hand-toggle" class="hand-toggle-btn" aria-pressed="false">
+            開啟手勢魔法
+          </button>
+
+          <div class="hand-status-box" role="status" aria-live="polite">
+            <span id="hand-status-badge" class="hand-status-badge" data-phase="idle">尚未開啟攝影機</span>
+            <p id="hand-status-detail" class="hand-status-detail">
+              按下「開啟手勢魔法」才會請求攝影機權限，需於 HTTPS 或 localhost 開啟。
+            </p>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <p class="section-label">
+            <span>偵測範圍</span>
+            <span class="panel-code">v0.10.18</span>
+          </p>
+          <p class="reserved-note">
+            支援最多 2 隻手與四色關節點骨架疊加。此階段僅驗證辨識，尚未綁定旋轉或掛飾手勢。
+          </p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 中央下方輕量拖曳提示 -->
+    <div id="stage-hint" class="stage-hint" aria-live="polite">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m18 8 4 4-4 4" />
+        <path d="m6 8-4 4 4 4" />
+        <path d="M2 12h20" />
+      </svg>
+      <span>左右拖曳旋轉聖誕樹</span>
+    </div>
+
+    <!-- 清晰的下方場景控制操作列（點擊按鈕不會觸發背景拖曳） -->
+    <nav id="scene-control-bar" class="scene-control-bar" aria-label="場景控制操作列">
+      <div class="control-group" role="group" aria-label="場景效果開關">
+        <button
+          type="button"
+          id="btn-snow"
+          class="bar-btn is-active"
+          aria-pressed="true"
+        >
+          <span>❄ 下雪</span>
+          <span class="btn-state-tag" data-state-text>開</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-lights"
+          class="bar-btn is-active"
+          aria-pressed="true"
+        >
+          <span>✦ 點燈</span>
+          <span class="btn-state-tag" data-state-text>亮</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-galaxy"
+          class="bar-btn"
+          aria-pressed="false"
+        >
+          <span>✧ 星河</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-gather"
+          class="bar-btn is-active"
+          aria-pressed="true"
+        >
+          <span>▲ 聚攏</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-reset-all"
+          class="bar-btn"
+        >
+          <span>↺ 重設</span>
+        </button>
+      </div>
+
+      <span class="bar-divider" aria-hidden="true"></span>
+
+      <div class="theme-group" role="radiogroup" aria-label="主題配色切換">
+        <button
+          type="button"
+          id="theme-classic"
+          class="theme-btn is-active"
+          role="radio"
+          aria-checked="true"
+          data-theme-choice="classic"
+        >
+          <span class="theme-swatch sw-classic" aria-hidden="true"></span>
+          <span>經典聖誕</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-champagne"
+          class="theme-btn"
+          role="radio"
+          aria-checked="false"
+          data-theme-choice="champagne"
+        >
+          <span class="theme-swatch sw-champagne" aria-hidden="true"></span>
+          <span>香檳星光</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-aurora"
+          class="theme-btn"
+          role="radio"
+          aria-checked="false"
+          data-theme-choice="aurora"
+        >
+          <span class="theme-swatch sw-aurora" aria-hidden="true"></span>
+          <span>極光雪夜</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 右上角趣味互動快捷鍵：派對遊戲、許願流星、拆禮物驚喜、音樂盒音效 -->
+    <div id="fun-actions" class="fun-actions" aria-label="趣味互動">
+      <button type="button" id="fun-party-btn" class="fun-pill fun-pill-party">🎮 派對遊戲</button>
+      <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
+      <button type="button" id="fun-wish-btn" class="fun-pill">🌠 許願流星</button>
+      <button type="button" id="fun-gift-btn" class="fun-pill">🎁 拆禮物</button>
+      <button type="button" id="fun-audio-btn" class="fun-pill" aria-pressed="false">♪ 音效：關</button>
+    </div>
+
+    <!-- 拆禮物／許願祝福彈出小卡 -->
+    <div id="wish-card" class="wish-card" role="status" aria-live="polite">
+      <span id="wish-accent" class="wish-accent" aria-hidden="true"></span>
+      <div class="wish-content">
+        <code id="wish-code" class="wish-code">git commit -m "Merry Xmas!"</code>
+        <p id="wish-message" class="wish-message">願你的新一年零 Bug、一次 deploy 就成功！</p>
+      </div>
+      <button type="button" id="wish-close-btn" class="wish-close-btn" aria-label="關閉祝福小卡">×</button>
+    </div>
+
+    <!-- 1200 × 1500 聖誕卡預覽與下載視窗 -->
+    <div id="card-modal" class="card-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="card-modal-title">
+      <div class="card-modal-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="card-modal-title" class="panel-title">聖誕卡預覽</h2>
+            <span class="panel-code">PNG · 1200 × 1500</span>
+          </div>
+          <button type="button" id="card-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉聖誕卡預覽">×</button>
+        </div>
+        <div class="card-preview-wrap">
+          <img id="card-preview-img" class="card-preview-img" alt="產生的直式聖誕卡預覽圖" />
+        </div>
+        <a id="card-download-link" class="save-card-btn card-download-btn" href="#" download="gesture-tree-card.png">
+          下載 PNG 聖誕卡
+        </a>
+      </div>
+    </div>
+
+    <!-- 聖誕派對遊戲盒（點燈挑戰 / 任務轉盤 / 交換禮物抽籤） -->
+    <div id="party-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="party-modal-title">
+      <div class="party-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="party-modal-title" class="panel-title">🎄 聖誕派對遊戲盒</h2>
+            <span class="panel-code">一起玩・炒熱氣氛</span>
+          </div>
+          <button type="button" id="party-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉派對遊戲">×</button>
+        </div>
+
+        <div class="party-tabs" role="tablist" aria-label="選擇派對遊戲">
+          <button type="button" class="party-tab is-active" data-party-tab="catch" role="tab" aria-selected="true">⚡ 點燈挑戰</button>
+          <button type="button" class="party-tab" data-party-tab="wheel" role="tab" aria-selected="false">🎲 任務轉盤</button>
+          <button type="button" class="party-tab" data-party-tab="draw" role="tab" aria-selected="false">🎁 禮物抽籤</button>
+        </div>
+
+        <!-- Game 1: 20s Catch & Light -->
+        <div class="party-pane is-active" data-party-pane="catch">
+          <div class="catch-stats">
+            <div class="catch-stat"><span>剩餘秒數</span><strong id="catch-time">20</strong></div>
+            <div class="catch-stat"><span>本次點亮</span><strong id="catch-score">0</strong></div>
+            <div class="catch-stat"><span>最高紀錄</span><strong id="catch-best">0</strong></div>
+          </div>
+          <div id="catch-arena" class="catch-arena" aria-label="點擊四色星光目標區域"></div>
+          <p id="catch-msg" class="party-note">大家一起接力點擊跳出的四色星光與禮物，替聖誕樹充能！</p>
+          <button type="button" id="btn-catch-start" class="save-card-btn card-download-btn">開始 20 秒挑戰</button>
+        </div>
+
+        <!-- Game 2: Task Wheel -->
+        <div class="party-pane" data-party-pane="wheel">
+          <div class="wheel-wrap">
+            <span class="wheel-pointer" aria-hidden="true"></span>
+            <canvas id="party-wheel-canvas" width="270" height="270"></canvas>
+          </div>
+          <div class="wheel-result">
+            <strong id="wheel-result-title">準備轉動聖誕轉盤！</strong>
+            <p id="wheel-result-detail">輪流按下轉盤，抽出屬於你的趣味聖誕互動任務。</p>
+          </div>
+          <button type="button" id="btn-wheel-spin" class="save-card-btn card-download-btn">轉動命運轉盤</button>
+        </div>
+
+        <!-- Game 3: Gift Exchange Draw -->
+        <div class="party-pane" data-party-pane="draw">
+          <textarea
+            id="draw-names-input"
+            class="wish-input"
+            rows="2"
+            placeholder="輸入參加者名字，用逗號或換行分隔"
+            aria-label="參加者名單"
+          ></textarea>
+          <div class="draw-winner-box">
+            <strong id="draw-winner">準備好抽下一位！</strong>
+          </div>
+          <div class="wish-meta-row">
+            <span id="draw-remaining" class="panel-code">剩餘 5 位</span>
+            <button type="button" id="btn-draw-reset" class="control-btn">重新洗牌</button>
+          </div>
+          <p id="draw-history" class="draw-history">尚未開始抽籤</p>
+          <button type="button" id="btn-draw-next" class="save-card-btn card-download-btn">抽下一位禮物幸運兒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12 星座 × 地球科學互動星象館 -->
+    <div id="astro-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="astro-modal-title">
+      <div class="party-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="astro-modal-title" class="panel-title">🌌 12 星座・地科星象館</h2>
+            <span class="panel-code">黃道十二宮 × 地球科學</span>
+          </div>
+          <button type="button" id="astro-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉星象館">×</button>
+        </div>
+
+        <div class="party-tabs" style="grid-template-columns:repeat(2,1fr)" role="tablist" aria-label="星象館分頁">
+          <button type="button" class="party-tab is-active" data-astro-tab="map" role="tab" aria-selected="true">✨ 12 星座星圖</button>
+          <button type="button" class="party-tab" data-astro-tab="quiz" role="tab" aria-selected="false">🌍 地科快問快答</button>
+        </div>
+
+        <div class="party-pane is-active" data-astro-pane="map">
+          <div id="zodiac-grid" class="zodiac-grid" aria-label="選擇黃道十二星座"></div>
+          <div class="astro-canvas-wrap">
+            <canvas id="constellation-canvas" width="380" height="175"></canvas>
+          </div>
+          <div class="astro-info-card">
+            <strong id="astro-name">♑ 摩羯座（Capricornus）</strong>
+            <p id="astro-meta" class="astro-meta">12/22 – 1/19 · 冬至／聖誕期間 · 土象星座</p>
+            <p id="astro-star-info" class="panel-code"></p>
+            <p id="astro-fact" class="astro-fact"></p>
+          </div>
+          <button type="button" id="btn-stargaze-mode" class="save-card-btn card-download-btn">
+            切換「星河 + 極光雪夜」觀星模式
+          </button>
+        </div>
+
+        <div class="party-pane" data-astro-pane="quiz">
+          <div class="wish-meta-row">
+            <span class="panel-code">天文 × 地球科學</span>
+            <span id="quiz-score" class="panel-code">答對 0 題</span>
+          </div>
+          <p id="quiz-question" class="quiz-question"></p>
+          <div id="quiz-options" class="quiz-options"></div>
+          <p id="quiz-feedback" class="party-note"></p>
+          <button type="button" id="btn-quiz-next" class="save-card-btn card-download-btn">下一題</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div>
+  </div>
+
+  <!-- 以 ES Module 載入應用程式（相對路徑） -->
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
