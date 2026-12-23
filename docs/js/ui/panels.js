@@ -21,7 +21,13 @@ function isolatePointerEvents(element) {
 }
 
 export function initPanels(sceneController, extras = {}) {
-  const { audio = null, wishCard = null, actions = null, handTracker = null } = extras;
+  const {
+    audio = null,
+    wishCard = null,
+    actions = null,
+    handTracker = null,
+    gestureEngine = null,
+  } = extras;
 
   const appShell = document.getElementById('app-shell');
   const decorationPanel = document.getElementById('decoration-panel');
@@ -31,6 +37,7 @@ export function initPanels(sceneController, extras = {}) {
   const funActions = document.getElementById('fun-actions');
   const wishCardEl = document.getElementById('wish-card');
   const cardModal = document.getElementById('card-modal');
+  const howtoModal = document.getElementById('howto-modal');
   const backdrop = document.getElementById('sheet-backdrop');
 
   // 防止點擊任何按鈕、輸入框或操作列時誤觸背景拖曳
@@ -42,6 +49,7 @@ export function initPanels(sceneController, extras = {}) {
     funActions,
     wishCardEl,
     cardModal,
+    howtoModal,
   ].forEach(isolatePointerEvents);
 
   // 下方操作列按鈕
@@ -387,5 +395,38 @@ export function initPanels(sceneController, extras = {}) {
 
   window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
     if (event.matches) closeAllSheets();
+  });
+
+  // ---- 食指旋鈕靈敏度模式（輕鬆／標準／精準，預設輕鬆）----
+  const sensButtons = Array.from(document.querySelectorAll('[data-gesture-sens]'));
+  for (const btn of sensButtons) {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.gestureSens;
+      gestureEngine?.setSensitivity?.(key);
+      for (const other of sensButtons) {
+        const active = other === btn;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      }
+    });
+  }
+
+  // ---- 怎麼玩說明視窗 ----
+  const howtoOpenBtn = document.getElementById('fun-howto-btn');
+  const howtoCloseBtn = document.getElementById('howto-modal-close');
+  function closeHowto() {
+    howtoModal?.classList.remove('is-open');
+    howtoModal?.setAttribute('aria-hidden', 'true');
+  }
+  howtoOpenBtn?.addEventListener('click', () => {
+    howtoModal?.classList.add('is-open');
+    howtoModal?.setAttribute('aria-hidden', 'false');
+  });
+  howtoCloseBtn?.addEventListener('click', closeHowto);
+  howtoModal?.addEventListener('click', (e) => {
+    if (e.target === howtoModal) closeHowto();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && howtoModal?.classList.contains('is-open')) closeHowto();
   });
 }

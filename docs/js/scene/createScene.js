@@ -188,10 +188,16 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
 
   const smoothState = {
     snowOpacity: INITIAL_SCENE_STATE.snowEnabled ? 1.0 : 0.0,
+    snowIntensity: 1.0,
+    snowWind: 0.0,
     lightIntensity: INITIAL_SCENE_STATE.lightsBright ? 1.0 : 0.22,
     scatter: INITIAL_SCENE_STATE.formation === 'galaxy' ? 1.0 : 0.0,
     themeWeights: getTargetThemeVector(INITIAL_SCENE_STATE.theme),
   };
+
+  let gestureSnowActive = false;
+  let targetSnowIntensity = 1.0;
+  let targetSnowWind = 0.0;
 
   let targetThemeWeights = getTargetThemeVector(INITIAL_SCENE_STATE.theme);
   let currentPixelRatio = Math.min(window.devicePixelRatio || 1, profile.maxPixelRatio);
@@ -287,11 +293,15 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
     const kGeneral = 1 - Math.exp(-generalRate * delta);
     const kTheme = 1 - Math.exp(-themeRate * delta);
 
-    const targetSnow = controlState.snowEnabled ? 1.0 : 0.0;
+    const targetSnow = controlState.snowEnabled || gestureSnowActive ? 1.0 : 0.0;
+    const goalIntensity = gestureSnowActive ? targetSnowIntensity : 1.0;
+    const goalWind = gestureSnowActive ? targetSnowWind : 0.0;
     const targetLight = controlState.lightsBright ? 1.0 : 0.2;
     const targetScatter = controlState.formation === 'galaxy' ? 1.0 : 0.0;
 
     smoothState.snowOpacity += (targetSnow - smoothState.snowOpacity) * kGeneral;
+    smoothState.snowIntensity += (goalIntensity - smoothState.snowIntensity) * kGeneral;
+    smoothState.snowWind += (goalWind - smoothState.snowWind) * kGeneral;
     smoothState.lightIntensity += (targetLight - smoothState.lightIntensity) * kGeneral;
     smoothState.scatter += (targetScatter - smoothState.scatter) * kScatter;
     smoothState.themeWeights.lerp(targetThemeWeights, kTheme);
@@ -309,6 +319,8 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       elapsedTime,
       pixelRatio: currentPixelRatio,
       snowOpacity: smoothState.snowOpacity,
+      snowIntensity: smoothState.snowIntensity,
+      snowWind: smoothState.snowWind,
       lightIntensity: smoothState.lightIntensity,
       scatter: smoothState.scatter,
       themeWeights: smoothState.themeWeights,
@@ -443,6 +455,32 @@ export function createGestureTreeScene(canvas, callbacks = {}) {
       dragControls.setAutoRotate(!reducedMotion);
       dragControls.resetView();
       emitState();
+    },
+
+    setGestureRotating(active) {
+      dragControls.setGesturePaused(Boolean(active));
+    },
+
+    setGestureSnowControl(active, intensity = 1.0, wind = 0.0) {
+      gestureSnowActive = Boolean(active);
+      targetSnowIntensity = intensity ?? 1.0;
+      targetSnowWind = wind ?? 0.0;
+    },
+
+    /**
+     * 捏合放開時依畫面相對位置 (0..1, 0..1) 自動吸附到附近有效樹枝
+     */
+    hangOrnamentNearNormalized(type, normX, normY) {
+      const clampedY = Math.max(0.1, Math.min(0.92, 1 - normY));
+      const clampedX = Math.max(0.18, Math.min(0.82, normX));
+      // 映射到樹身正面半球局部角度，不需精準對準小目標
+      const sideOffset = (clampedX - 0.5) * 1.45;
+      const localAngle = Math.PI / 2 - heroGroup.rotation.y + sideOffset;
+      const localY = 0.44 + clampedY * 3.86;
+      const approxPos = new THREE.Vector3(Math.cos(localAngle), localY, Math.sin(localAngle));
+      const result = ornaments.addOrnament(type, approxPos);
+      emitState();
+      return result;
     },
 
     nudgeRotation(deltaRadians) {

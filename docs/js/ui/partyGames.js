@@ -1,27 +1,24 @@
 /**
  * 聖誕派對遊戲盒（零後端、純前端即時互動）
- * 包含三個適合大家一起玩的群體遊戲：
- * 1. ⚡ 聖誕點燈挑戰（20 秒點擊四色星光目標，替聖誕樹充能慶祝）
- * 2. 🎲 派對任務轉盤（GDG 四色轉盤，抽出趣味聖誕互動任務）
- * 3. 🎁 交換禮物抽籤機（安全純文字名單，一鍵洗牌抽下一位幸運兒）
+ * - 🎲 自訂任務轉盤（可自由編輯題目，自動保存於 localStorage，安全純文字渲染）
+ * - 🎁 交換禮物抽籤機（安全純文字名單，一鍵洗牌抽下一位幸運兒）
+ * （依需求已移除 20 秒點燈挑戰遊戲）
  */
 
-const HIGH_SCORE_KEY = 'gesture-tree-party-highscore-v1';
+const WHEEL_TASKS_KEY = 'gesture-tree-custom-wheel-tasks-v1';
 const NAMES_KEY = 'gesture-tree-party-names-v1';
+const GDG_WHEEL_COLORS = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
 
-const WHEEL_PROMPTS = Object.freeze([
-  { label: '唱一句聖誕歌', detail: '用你最開心的語氣唱一句聖誕歌曲吧！🎶', color: '#4285F4' },
-  { label: '擊掌送祝福', detail: '和左邊的朋友擊掌並說 Merry Christmas! ✋', color: '#EA4335' },
-  { label: '說一個願望', detail: '大聲分享一個你想在明年實現的小目標 ✨', color: '#FBBC05' },
-  { label: 'Ho Ho Ho!', detail: '學聖誕老公公笑三聲並擺出最喜感姿勢 🎅', color: '#34A853' },
-  { label: '感謝小夥伴', detail: '點名感謝現場或今年最照顧你的一個人 ❤️', color: '#4285F4' },
-  { label: '一起合照囉', detail: '找身邊 1～2 位朋友對鏡頭比個耶 📸', color: '#EA4335' },
-  { label: '三詞形容今天', detail: '用 3 個詞形容現在的聖誕聚會氛圍 💬', color: '#FBBC05' },
-  { label: '掛上你的幸運飾', detail: '輪到你幫這棵 3D 聖誕樹掛上 1 件最愛裝飾 🎄', color: '#34A853' },
+const DEFAULT_WHEEL_TASKS = Object.freeze([
+  '唱一句聖誕歌 🎶',
+  '和左邊擊掌說 Merry Xmas! ✋',
+  '說出一個新年小願望 ✨',
+  '學聖誕老公公笑三聲 🎅',
+  '點名感謝一位小夥伴 ❤️',
+  '找朋友一起合照留念 📸',
+  '用三個詞形容今天 💬',
+  '幫聖誕樹掛 1 件裝飾 🎄',
 ]);
-
-const TARGET_ICONS = ['⭐', '🎁', '🔔', '❄️'];
-const TARGET_COLORS = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
 
 function isolatePointerEvents(el) {
   if (!el) return;
@@ -30,14 +27,17 @@ function isolatePointerEvents(el) {
   el.addEventListener('touchstart', stop, { passive: true });
 }
 
-function parseParticipantNames(raw) {
+function parseList(raw, maxItems = 24) {
   const list = String(raw || '')
-    .split(/[\n,，、]+/)
+    .split(/[\n,，]+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
-    .slice(0, 60);
-  // 去除重複名稱
-  return Array.from(new Set(list));
+    .slice(0, maxItems);
+  return list;
+}
+
+function parseParticipantNames(raw) {
+  return Array.from(new Set(parseList(raw, 60)));
 }
 
 export function initPartyGames(sceneController, extras = {}) {
@@ -54,10 +54,10 @@ export function initPartyGames(sceneController, extras = {}) {
   function openModal() {
     modal?.classList.add('is-open');
     modal?.setAttribute('aria-hidden', 'false');
+    drawWheel();
   }
 
   function closeModal() {
-    stopCatchGame();
     modal?.classList.remove('is-open');
     modal?.setAttribute('aria-hidden', 'true');
   }
@@ -77,7 +77,6 @@ export function initPartyGames(sceneController, extras = {}) {
   for (const btn of tabButtons) {
     btn.addEventListener('click', () => {
       const target = btn.dataset.partyTab;
-      if (target !== 'catch') stopCatchGame();
       for (const b of tabButtons) {
         const active = b === btn;
         b.classList.toggle('is-active', active);
@@ -91,149 +90,75 @@ export function initPartyGames(sceneController, extras = {}) {
   }
 
   // =========================================================================
-  // Game 1: ⚡ 20 秒聖誕點燈挑戰
-  // =========================================================================
-  const catchArena = document.getElementById('catch-arena');
-  const catchStartBtn = document.getElementById('btn-catch-start');
-  const catchScoreEl = document.getElementById('catch-score');
-  const catchTimeEl = document.getElementById('catch-time');
-  const catchBestEl = document.getElementById('catch-best');
-  const catchMsgEl = document.getElementById('catch-msg');
-
-  let bestScore = 0;
-  try {
-    bestScore = parseInt(window.localStorage.getItem(HIGH_SCORE_KEY) || '0', 10) || 0;
-  } catch {
-    bestScore = 0;
-  }
-  if (catchBestEl) catchBestEl.textContent = String(bestScore);
-
-  let catchRunning = false;
-  let catchScore = 0;
-  let catchTimeLeft = 20;
-  let catchTimerId = null;
-  let catchSpawnId = null;
-
-  function clearArenaTargets() {
-    if (!catchArena) return;
-    const old = catchArena.querySelectorAll('.catch-target');
-    old.forEach((node) => node.remove());
-  }
-
-  function stopCatchGame() {
-    catchRunning = false;
-    if (catchTimerId) {
-      window.clearInterval(catchTimerId);
-      catchTimerId = null;
-    }
-    if (catchSpawnId) {
-      window.clearInterval(catchSpawnId);
-      catchSpawnId = null;
-    }
-    clearArenaTargets();
-    if (catchStartBtn) catchStartBtn.textContent = '開始 20 秒挑戰';
-  }
-
-  function spawnTarget() {
-    if (!catchRunning || !catchArena) return;
-    if (catchArena.querySelectorAll('.catch-target').length >= 4) return;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'catch-target';
-    const idx = Math.floor(Math.random() * TARGET_ICONS.length);
-    btn.textContent = TARGET_ICONS[idx];
-    btn.style.background = TARGET_COLORS[idx];
-
-    const leftPct = 10 + Math.random() * 78;
-    const topPct = 14 + Math.random() * 70;
-    btn.style.left = `${leftPct}%`;
-    btn.style.top = `${topPct}%`;
-
-    const lifeTimer = window.setTimeout(() => {
-      btn.remove();
-    }, 1500);
-
-    btn.addEventListener('click', () => {
-      if (!catchRunning) return;
-      window.clearTimeout(lifeTimer);
-      catchScore += 1;
-      if (catchScoreEl) catchScoreEl.textContent = String(catchScore);
-      audio?.playOrnamentPop();
-      btn.remove();
-      // 同步給背景聖誕樹一點小旋轉互動
-      sceneController?.nudgeRotation?.(0.18);
-    });
-
-    catchArena.appendChild(btn);
-  }
-
-  function finishCatchGame() {
-    stopCatchGame();
-    if (catchScore > bestScore) {
-      bestScore = catchScore;
-      try {
-        window.localStorage.setItem(HIGH_SCORE_KEY, String(bestScore));
-      } catch {
-        // 忽略
-      }
-      if (catchBestEl) catchBestEl.textContent = String(bestScore);
-    }
-
-    const rank =
-      catchScore >= 22
-        ? '聖誕奇蹟大師 🏆'
-        : catchScore >= 14
-          ? '派對閃耀王 ✨'
-          : catchScore >= 8
-            ? '溫暖小精靈 🎄'
-            : '再來挑戰一次吧！';
-
-    if (catchMsgEl) {
-      catchMsgEl.textContent = `時間到！本次點亮 ${catchScore} 顆星光 — ${rank}`;
-    }
-
-    // 結束慶祝特效：開禮物彩紙＋許願流星＋閃爍燈效
-    sceneController?.openRandomGift?.();
-    sceneController?.triggerWishStar?.();
-    sceneController?.setLightMode?.('sparkle');
-    audio?.playGiftOpen();
-  }
-
-  catchStartBtn?.addEventListener('click', () => {
-    if (catchRunning) {
-      stopCatchGame();
-      if (catchMsgEl) catchMsgEl.textContent = '已停止挑戰，隨時可以重新開始！';
-      return;
-    }
-
-    catchRunning = true;
-    catchScore = 0;
-    catchTimeLeft = 20;
-    clearArenaTargets();
-    if (catchScoreEl) catchScoreEl.textContent = '0';
-    if (catchTimeEl) catchTimeEl.textContent = '20';
-    if (catchMsgEl) catchMsgEl.textContent = '快點亮跳出來的四色星光與禮物！';
-    if (catchStartBtn) catchStartBtn.textContent = '停止';
-
-    spawnTarget();
-    catchSpawnId = window.setInterval(spawnTarget, 620);
-    catchTimerId = window.setInterval(() => {
-      catchTimeLeft -= 1;
-      if (catchTimeEl) catchTimeEl.textContent = String(Math.max(0, catchTimeLeft));
-      if (catchTimeLeft <= 0) finishCatchGame();
-    }, 1000);
-  });
-
-  // =========================================================================
-  // Game 2: 🎲 派對任務轉盤
+  // Game 1: 🎲 可自訂內容的 GDG 四色派對任務轉盤
   // =========================================================================
   const wheelCanvas = document.getElementById('party-wheel-canvas');
   const wheelSpinBtn = document.getElementById('btn-wheel-spin');
   const wheelResultTitle = document.getElementById('wheel-result-title');
   const wheelResultDetail = document.getElementById('wheel-result-detail');
+  const wheelTasksInput = document.getElementById('wheel-tasks-input');
+  const wheelResetBtn = document.getElementById('btn-wheel-reset-tasks');
+  const wheelCountEl = document.getElementById('wheel-task-count');
+
   let wheelAngle = 0;
   let isSpinning = false;
+  let customTasks = [...DEFAULT_WHEEL_TASKS];
+
+  try {
+    const saved = window.localStorage.getItem(WHEEL_TASKS_KEY);
+    if (saved) {
+      const parsed = parseList(saved, 24);
+      if (parsed.length > 0) customTasks = parsed;
+    }
+  } catch {
+    // 忽略儲存例外
+  }
+
+  if (wheelTasksInput) {
+    wheelTasksInput.value = customTasks.join('\n');
+  }
+
+  function syncWheelTasksFromInput() {
+    const parsed = parseList(wheelTasksInput?.value || '', 24);
+    customTasks = parsed.length > 0 ? parsed : ['請輸入至少一項任務'];
+    if (wheelCountEl) {
+      wheelCountEl.textContent = `${parsed.length} 項任務`;
+    }
+    try {
+      if (parsed.length > 0) {
+        window.localStorage.setItem(WHEEL_TASKS_KEY, wheelTasksInput.value);
+      } else {
+        window.localStorage.removeItem(WHEEL_TASKS_KEY);
+      }
+    } catch {
+      // 忽略
+    }
+    drawWheel();
+  }
+
+  wheelTasksInput?.addEventListener('input', syncWheelTasksFromInput);
+
+  wheelResetBtn?.addEventListener('click', () => {
+    customTasks = [...DEFAULT_WHEEL_TASKS];
+    if (wheelTasksInput) {
+      wheelTasksInput.value = customTasks.join('\n');
+    }
+    try {
+      window.localStorage.removeItem(WHEEL_TASKS_KEY);
+    } catch {
+      // 忽略
+    }
+    if (wheelCountEl) {
+      wheelCountEl.textContent = `${customTasks.length} 項任務`;
+    }
+    drawWheel();
+  });
+
+  function truncateForWheel(text, maxLen = 9) {
+    const chars = Array.from(text);
+    if (chars.length <= maxLen) return text;
+    return `${chars.slice(0, maxLen - 1).join('')}…`;
+  }
 
   function drawWheel() {
     if (!wheelCanvas) return;
@@ -242,7 +167,7 @@ export function initPartyGames(sceneController, extras = {}) {
     const r = size / 2 - 6;
     const cx = size / 2;
     const cy = size / 2;
-    const count = WHEEL_PROMPTS.length;
+    const count = Math.max(1, customTasks.length);
     const arc = (Math.PI * 2) / count;
 
     ctx.clearRect(0, 0, size, size);
@@ -252,49 +177,49 @@ export function initPartyGames(sceneController, extras = {}) {
 
     for (let i = 0; i < count; i++) {
       const start = i * arc;
-      const item = WHEEL_PROMPTS[i];
+      const color = GDG_WHEEL_COLORS[i % GDG_WHEEL_COLORS.length];
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, r, start, start + arc);
       ctx.closePath();
-      ctx.fillStyle = item.color;
+      ctx.fillStyle = color;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // 文字標籤
       ctx.save();
       ctx.rotate(start + arc / 2);
       ctx.textAlign = 'right';
-      ctx.fillStyle = item.color === '#FBBC05' ? '#0f2747' : '#ffffff';
-      ctx.font = '700 13px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif';
-      ctx.fillText(item.label, r - 12, 5);
+      ctx.fillStyle = color === '#FBBC05' ? '#0f2747' : '#ffffff';
+      ctx.font = count > 10
+        ? '700 11px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif'
+        : '700 12.5px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif';
+      ctx.fillText(truncateForWheel(customTasks[i], count > 10 ? 7 : 9), r - 12, 4);
       ctx.restore();
     }
 
-    // 中心圓點
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#0f2747';
     ctx.font = '700 12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('★', 0, 1);
-
     ctx.restore();
   }
 
+  if (wheelCountEl) wheelCountEl.textContent = `${customTasks.length} 項任務`;
   drawWheel();
 
   wheelSpinBtn?.addEventListener('click', () => {
-    if (isSpinning) return;
+    if (isSpinning || customTasks.length === 0) return;
     isSpinning = true;
     wheelSpinBtn.disabled = true;
     if (wheelResultTitle) wheelResultTitle.textContent = '轉動中…';
-    if (wheelResultDetail) wheelResultDetail.textContent = '看看下一個聖誕小任務是什麼！';
+    if (wheelResultDetail) wheelResultDetail.textContent = '看看下一個抽中哪個自訂任務！';
 
     const startAngle = wheelAngle;
     const extraSpins = (4 + Math.random() * 2.5) * Math.PI * 2;
@@ -304,7 +229,6 @@ export function initPartyGames(sceneController, extras = {}) {
 
     function step(now) {
       const t = Math.min(1, (now - startTime) / duration);
-      // easeOutCubic
       const ease = 1 - Math.pow(1 - t, 3);
       wheelAngle = startAngle + (targetAngle - startAngle) * ease;
       drawWheel();
@@ -314,14 +238,13 @@ export function initPartyGames(sceneController, extras = {}) {
       } else {
         isSpinning = false;
         wheelSpinBtn.disabled = false;
-        // 頂部指針位於 -Math.PI / 2
-        const arc = (Math.PI * 2) / WHEEL_PROMPTS.length;
+        const arc = (Math.PI * 2) / customTasks.length;
         const normalized = ((-Math.PI / 2 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-        const winningIdx = Math.floor(normalized / arc) % WHEEL_PROMPTS.length;
-        const win = WHEEL_PROMPTS[winningIdx];
+        const winningIdx = Math.floor(normalized / arc) % customTasks.length;
+        const winText = customTasks[winningIdx];
 
-        if (wheelResultTitle) wheelResultTitle.textContent = `🎉 ${win.label}`;
-        if (wheelResultDetail) wheelResultDetail.textContent = win.detail;
+        if (wheelResultTitle) wheelResultTitle.textContent = `🎉 ${winText}`;
+        if (wheelResultDetail) wheelResultDetail.textContent = '完成後可以換下一位朋友轉轉看！';
         audio?.playWishStar?.();
         sceneController?.triggerWishStar?.();
       }
@@ -331,7 +254,7 @@ export function initPartyGames(sceneController, extras = {}) {
   });
 
   // =========================================================================
-  // Game 3: 🎁 交換禮物抽籤機
+  // Game 2: 🎁 交換禮物抽籤機
   // =========================================================================
   const namesInput = document.getElementById('draw-names-input');
   const drawNextBtn = document.getElementById('btn-draw-next');

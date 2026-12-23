@@ -25,6 +25,7 @@ export function createDragRotateController(canvas, options = {}) {
     currentPitch: 0.03,
     velocityY: 0,
     autoRotate: !reducedMotion,
+    gesturePaused: false,
     reducedMotion,
     hasInteracted: false,
   };
@@ -120,7 +121,7 @@ export function createDragRotateController(canvas, options = {}) {
           state.velocityY = 0;
         }
 
-        if (state.autoRotate) {
+        if (state.autoRotate && !state.gesturePaused) {
           const speed = state.reducedMotion ? autoRotateSpeed * 0.22 : autoRotateSpeed;
           state.targetRotationY += speed * delta;
         }
@@ -136,6 +137,10 @@ export function createDragRotateController(canvas, options = {}) {
 
     setAutoRotate(enabled) {
       state.autoRotate = Boolean(enabled);
+    },
+
+    setGesturePaused(paused) {
+      state.gesturePaused = Boolean(paused);
     },
 
     setReducedMotion(enabled) {

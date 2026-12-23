@@ -368,12 +368,15 @@
 
         <section class="panel-section">
           <p class="section-label">
-            <span>偵測範圍</span>
-            <span class="panel-code">v0.10.18</span>
+            <span>手勢靈敏度</span>
+            <span class="panel-code">食指旋鈕</span>
           </p>
-          <p class="reserved-note">
-            支援最多 2 隻手與四色關節點骨架疊加。此階段僅驗證辨識，尚未綁定旋轉或掛飾手勢。
-          </p>
+          <div class="mode-group" role="group" aria-label="食指旋鈕靈敏度">
+            <button type="button" class="mode-btn is-active" data-gesture-sens="relaxed" aria-pressed="true">輕鬆</button>
+            <button type="button" class="mode-btn" data-gesture-sens="standard" aria-pressed="false">標準</button>
+            <button type="button" class="mode-btn" data-gesture-sens="precise" aria-pressed="false">精準</button>
+          </div>
+          <p id="gesture-action-label" class="ornament-hint">食指豎起，輕轉手腕</p>
         </section>
       </aside>
     </div>
@@ -479,14 +482,18 @@
       </div>
     </nav>
 
-    <!-- 右上角趣味互動快捷鍵：派對遊戲、許願流星、拆禮物驚喜、音樂盒音效 -->
+    <!-- 右上角趣味互動快捷鍵 -->
     <div id="fun-actions" class="fun-actions" aria-label="趣味互動">
       <button type="button" id="fun-party-btn" class="fun-pill fun-pill-party">🎮 派對遊戲</button>
       <button type="button" id="fun-astro-btn" class="fun-pill">🌌 12星系・地科</button>
+      <button type="button" id="fun-howto-btn" class="fun-pill">❓ 怎麼玩</button>
       <button type="button" id="fun-wish-btn" class="fun-pill">🌠 許願流星</button>
       <button type="button" id="fun-gift-btn" class="fun-pill">🎁 拆禮物</button>
       <button type="button" id="fun-audio-btn" class="fun-pill" aria-pressed="false">♪ 音效：關</button>
     </div>
+
+    <!-- 捏合掛飾跟隨指尖的浮動裝飾預覽 -->
+    <div id="pinch-cursor" class="pinch-cursor" aria-hidden="true">●</div>
 
     <!-- 拆禮物／許願祝福彈出小卡 -->
     <div id="wish-card" class="wish-card" role="status" aria-live="polite">
@@ -528,38 +535,36 @@
           <button type="button" id="party-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉派對遊戲">×</button>
         </div>
 
-        <div class="party-tabs" role="tablist" aria-label="選擇派對遊戲">
-          <button type="button" class="party-tab is-active" data-party-tab="catch" role="tab" aria-selected="true">⚡ 點燈挑戰</button>
-          <button type="button" class="party-tab" data-party-tab="wheel" role="tab" aria-selected="false">🎲 任務轉盤</button>
+        <div class="party-tabs" style="grid-template-columns:repeat(2,1fr)" role="tablist" aria-label="選擇派對遊戲">
+          <button type="button" class="party-tab is-active" data-party-tab="wheel" role="tab" aria-selected="true">🎲 任務轉盤</button>
           <button type="button" class="party-tab" data-party-tab="draw" role="tab" aria-selected="false">🎁 禮物抽籤</button>
         </div>
 
-        <!-- Game 1: 20s Catch & Light -->
-        <div class="party-pane is-active" data-party-pane="catch">
-          <div class="catch-stats">
-            <div class="catch-stat"><span>剩餘秒數</span><strong id="catch-time">20</strong></div>
-            <div class="catch-stat"><span>本次點亮</span><strong id="catch-score">0</strong></div>
-            <div class="catch-stat"><span>最高紀錄</span><strong id="catch-best">0</strong></div>
-          </div>
-          <div id="catch-arena" class="catch-arena" aria-label="點擊四色星光目標區域"></div>
-          <p id="catch-msg" class="party-note">大家一起接力點擊跳出的四色星光與禮物，替聖誕樹充能！</p>
-          <button type="button" id="btn-catch-start" class="save-card-btn card-download-btn">開始 20 秒挑戰</button>
-        </div>
-
-        <!-- Game 2: Task Wheel -->
-        <div class="party-pane" data-party-pane="wheel">
+        <!-- Game 1: Editable Custom Task Wheel -->
+        <div class="party-pane is-active" data-party-pane="wheel">
           <div class="wheel-wrap">
             <span class="wheel-pointer" aria-hidden="true"></span>
-            <canvas id="party-wheel-canvas" width="270" height="270"></canvas>
+            <canvas id="party-wheel-canvas" width="256" height="256"></canvas>
           </div>
           <div class="wheel-result">
             <strong id="wheel-result-title">準備轉動聖誕轉盤！</strong>
-            <p id="wheel-result-detail">輪流按下轉盤，抽出屬於你的趣味聖誕互動任務。</p>
+            <p id="wheel-result-detail">你可以直接在下方自由修改轉盤任務內容。</p>
           </div>
           <button type="button" id="btn-wheel-spin" class="save-card-btn card-download-btn">轉動命運轉盤</button>
+          <div class="wish-meta-row">
+            <span id="wheel-task-count" class="panel-code">8 項任務</span>
+            <button type="button" id="btn-wheel-reset-tasks" class="control-btn">恢復預設</button>
+          </div>
+          <textarea
+            id="wheel-tasks-input"
+            class="wish-input"
+            rows="3"
+            placeholder="一行輸入一個任務（或用逗號分隔），自動保存！"
+            aria-label="自訂任務轉盤內容"
+          ></textarea>
         </div>
 
-        <!-- Game 3: Gift Exchange Draw -->
+        <!-- Game 2: Gift Exchange Draw -->
         <div class="party-pane" data-party-pane="draw">
           <textarea
             id="draw-names-input"
@@ -623,6 +628,52 @@
           <p id="quiz-feedback" class="party-note"></p>
           <button type="button" id="btn-quiz-next" class="save-card-btn card-download-btn">下一題</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 怎麼玩說明視窗 -->
+    <div id="howto-modal" class="party-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="howto-modal-title">
+      <div class="party-dialog">
+        <div class="card-modal-header">
+          <div>
+            <h2 id="howto-modal-title" class="panel-title">❓ 怎麼玩 Gesture Tree</h2>
+            <span class="panel-code">手勢互動 × 滑鼠按鈕</span>
+          </div>
+          <button type="button" id="howto-modal-close" class="sheet-close-btn" style="display:inline-flex" aria-label="關閉怎麼玩">×</button>
+        </div>
+        <ul class="gesture-list">
+          <li class="gesture-item">
+            <span class="gesture-swatch g-blue" aria-hidden="true"></span>
+            <div class="gesture-text">
+              <span class="gesture-name">☝️ 食指旋鈕（旋轉聖誕樹）</span>
+              <span class="gesture-effect">食指豎起、其餘三指收起，像轉小旋鈕輕轉手腕就能連續正反旋轉！</span>
+            </div>
+          </li>
+          <li class="gesture-item">
+            <span class="gesture-swatch g-red" aria-hidden="true"></span>
+            <div class="gesture-text">
+              <span class="gesture-name">🤏 捏合掛飾（拿起並掛上）</span>
+              <span class="gesture-effect">拇指與食指捏合會拿起目前選取的裝飾，放開時自動吸附到樹枝（握拳不會誤判）。</span>
+            </div>
+          </li>
+          <li class="gesture-item">
+            <span class="gesture-swatch g-green" aria-hidden="true"></span>
+            <div class="gesture-text">
+              <span class="gesture-name">🖐 張掌風雪（控雪量與風向）</span>
+              <span class="gesture-effect">張開手掌，手越高雪越大；左右揮動控制風向，手離開後平滑恢復。</span>
+            </div>
+          </li>
+          <li class="gesture-item">
+            <span class="gesture-swatch g-yellow" aria-hidden="true"></span>
+            <div class="gesture-text">
+              <span class="gesture-name">✊ 握拳切燈（切換亮度）</span>
+              <span class="gesture-effect">先張開手再短暫握拳即可切換亮燈／柔光；持續握拳只會觸發一次。</span>
+            </div>
+          </li>
+        </ul>
+        <p class="reserved-note">
+          替代操作：滑鼠／觸控可左右拖曳旋轉、點擊樹身掛裝飾、點禮物盒爆彩紙、雙擊天空許願流星，也能用下方操作列控制所有場景效果。
+        </p>
       </div>
     </div>
 

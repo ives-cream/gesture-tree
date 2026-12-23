@@ -11,6 +11,7 @@ import { createMusicBoxAudio } from './utils/audio.js';
 import { DEVELOPER_WISHES } from './utils/wishes.js';
 import { createSceneActions } from './controls/gestureActions.js';
 import { createHandTracker } from './vision/handTracker.js';
+import { createGestureEngine } from './vision/gestureEngine.js';
 
 function showWebGLFallback(container) {
   const notice = document.createElement('div');
@@ -90,8 +91,11 @@ function bootstrap() {
       },
     });
 
-    // 建立可重複呼叫的場景動作介面（方便下一階段直接接上手勢控制）
+    // 建立可重複呼叫的場景動作介面（方便手勢與按鈕共用）
     const actions = createSceneActions(sceneController, { audio });
+    const gestureEngine = createGestureEngine({ sensitivity: 'relaxed' });
+    const pinchCursor = document.getElementById('pinch-cursor');
+    const gestureActionLabel = document.getElementById('gesture-action-label');
 
     // 初始化 MediaPipe Hand Landmarker（僅在按下「開啟手勢魔法」才要求權限）
     const handTracker = createHandTracker(
@@ -101,21 +105,74 @@ function bootstrap() {
       },
       {
         onStatus(status) {
+          if (status?.phase === 'idle' || status?.phase === 'error') {
+            gestureEngine.reset();
+            sceneController.setGestureRotating(false);
+            sceneController.setGestureSnowControl(false, 1.0, 0.0);
+            if (pinchCursor) pinchCursor.classList.remove('is-visible');
+          }
           window.dispatchEvent(new CustomEvent('gesture-tracker-status', { detail: status }));
         },
-        onHands() {
-          // 此階段僅完成手部辨識與骨架顯示，尚未綁定旋轉或掛飾手勢
+        onHands(hands) {
+          const result = gestureEngine.update(hands, performance.now());
+
+          if (gestureActionLabel) {
+            gestureActionLabel.textContent = result.statusLabel;
+          }
+
+          // 1. 食指旋鈕旋轉（操作時暫停自動旋轉）
+          sceneController.setGestureRotating(result.isUserRotating);
+          if (Math.abs(result.rotateDelta) > 0.0001) {
+            actions.rotate(result.rotateDelta);
+          }
+
+          // 2. 捏合掛飾（跟隨指尖、放開吸附樹枝）
+          const activeType = window.__selectedOrnamentType || 'bauble';
+          if (result.pinch.active && pinchCursor) {
+            pinchCursor.style.left = `${result.pinch.x * 100}%`;
+            pinchCursor.style.top = `${result.pinch.y * 100}%`;
+            pinchCursor.classList.add('is-visible');
+          } else if (pinchCursor) {
+            pinchCursor.classList.remove('is-visible');
+          }
+
+          if (result.pinch.released) {
+            const placed = sceneController.hangOrnamentNearNormalized(
+              activeType,
+              result.pinch.x,
+              result.pinch.y
+            );
+            if (placed?.added) {
+              audio.playOrnamentPop();
+            } else if (placed?.limitReached) {
+              wishCard.showRandom('MAX_ORNAMENTS = 28', '樹上已掛滿 28 件裝飾囉！可以先清除一些再掛。');
+            }
+          }
+
+          // 3. 張掌風雪（高度控雪量、左右揮動控風向，離開後平滑恢復）
+          sceneController.setGestureSnowControl(
+            result.snowControl.active,
+            result.snowControl.intensity ?? 1.0,
+            result.snowControl.wind ?? 0.0
+          );
+
+          // 4. 握拳切燈（短暫握拳切換一次）
+          if (result.toggleLights) {
+            actions.toggleLights();
+            audio.playOrnamentPop();
+          }
         },
       }
     );
 
-    initPanels(sceneController, { audio, wishCard, actions, handTracker });
+    initPanels(sceneController, { audio, wishCard, actions, handTracker, gestureEngine });
     initPartyGames(sceneController, { audio });
     initAstronomyGuide(sceneController, { audio });
 
-    // 預留全域參考方便未來除錯與下一階段手勢模組對接
+    // 預留全域參考方便除錯與測試
     window.__gestureTree = sceneController;
     window.__gestureTreeActions = actions;
+    window.__gestureEngine = gestureEngine;
 
     window.addEventListener('beforeunload', () => {
       handTracker.dispose();

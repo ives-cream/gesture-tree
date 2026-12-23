@@ -49,11 +49,20 @@ export function createAmbientSnow(profile) {
   return {
     points,
     update(delta, state) {
-      const { elapsedTime, snowOpacity, themeWeights, reducedMotion } = state;
+      const {
+        elapsedTime,
+        snowOpacity,
+        snowIntensity = 1.0,
+        snowWind = 0.0,
+        themeWeights,
+        reducedMotion,
+      } = state;
 
       // 平滑淡入／淡出飄雪，完全隱藏時暫停運算節省手機效能
-      const targetOp = snowOpacity * (0.78 + themeWeights.z * 0.14);
+      const intensityScale = Math.max(0.3, Math.min(1.9, snowIntensity));
+      const targetOp = Math.min(1, snowOpacity * (0.76 + themeWeights.z * 0.14) * (0.65 + intensityScale * 0.35));
       material.opacity = targetOp;
+      material.size = (profile.isMobile ? 0.18 : 0.16) * (0.85 + intensityScale * 0.22);
       points.visible = targetOp > 0.008;
       if (!points.visible) return;
 
@@ -64,8 +73,10 @@ export function createAmbientSnow(profile) {
       );
 
       // 支援 prefers-reduced-motion：降低飄雪速度與左右擺幅
-      const speedFactor = reducedMotion ? 0.28 : 1.0;
+      const speedFactor = (reducedMotion ? 0.28 : 1.0) * (0.7 + intensityScale * 0.55);
       const swayFactor = reducedMotion ? 0.04 : 0.15;
+      const windSpeed = snowWind * (reducedMotion ? 0.8 : 2.8);
+      const halfX = spreadX / 2;
 
       const posAttr = geometry.attributes.position;
       for (let i = 0; i < count; i++) {
@@ -74,7 +85,10 @@ export function createAmbientSnow(profile) {
         const z = posAttr.getZ(i);
 
         y -= speeds[i] * speedFactor * delta;
-        x += Math.sin(elapsedTime * 0.72 + phases[i]) * swayFactor * delta;
+        x += (Math.sin(elapsedTime * 0.72 + phases[i]) * swayFactor + windSpeed) * delta;
+
+        if (x > halfX) x = -halfX;
+        else if (x < -halfX) x = halfX;
 
         if (y < minY) {
           y = maxY;
