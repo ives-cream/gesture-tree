@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Snowbell Valley｜雪鈴聖誕村 — Gesture Tree</title>
+  <meta
+    name="description"
+    content="Snowbell Valley｜雪鈴聖誕村：可漫步市集、搭乘聖誕雪橇、切換日夜並重播建村動畫的 3D 聖誕小鎮。"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2747'/%3E%3Cpolygon points='32,12 16,46 48,46' fill='%2334A853'/%3E%3Ccircle cx='32' cy='11' r='4.5' fill='%23FBBC05'/%3E%3Ccircle cx='24' cy='38' r='3' fill='%23EA4335'/%3E%3Ccircle cx='40' cy='34' r='3' fill='%234285F4'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body data-time="night">
+  <canvas id="village-canvas" aria-label="Snowbell Valley 3D 聖誕小鎮"></canvas>
+
+  <!-- 左上角小鎮徽章 -->
+  <header class="valley-badge">
+    <div class="badge-title-row">
+      <h1>Snowbell Valley</h1>
+      <span class="badge-zh">雪鈴聖誕村</span>
+    </div>
+    <p id="population-text">居民 212 位・還有 1 台聖誕雪橇</p>
+  </header>
+
+  <!-- 右上角返回主樹 & 音效按鈕 -->
+  <div class="top-right-actions">
+    <button type="button" id="btn-audio" class="pill-btn" aria-pressed="false">♪ 鈴聲：關</button>
+    <a href="../" class="pill-btn pill-link">← 返回掌心聖誕樹</a>
+  </div>
+
+  <!-- 漫步模式提示 -->
+  <div id="walk-hint" class="walk-hint" aria-live="polite">
+    使用方向鍵或 WASD 散步，拖曳畫面環顧市集（手機可用下方按鍵）
+  </div>
+
+  <!-- 手機漫步方向鍵（僅漫步模式顯示） -->
+  <div id="mobile-walk-pad" class="mobile-walk-pad" aria-label="漫步移動按鈕">
+    <button type="button" data-move="forward" aria-label="前進">▲</button>
+    <div class="pad-row">
+      <button type="button" data-move="left" aria-label="左移">◀</button>
+      <button type="button" data-move="back" aria-label="後退">▼</button>
+      <button type="button" data-move="right" aria-label="右移">▶</button>
+    </div>
+  </div>
+
+  <!-- 底部操作列（呼應 Snowbell Valley 介面） -->
+  <nav class="valley-dock" aria-label="聖誕村視角與模式切換">
+    <button type="button" id="btn-whole" class="dock-btn is-active" data-mode="whole">
+      <span>🏘️</span>
+      <span>全景小鎮</span>
+    </button>
+    <button type="button" id="btn-walk" class="dock-btn" data-mode="walk">
+      <span>🚶</span>
+      <span>漫步市集</span>
+    </button>
+    <button type="button" id="btn-sleigh" class="dock-btn" data-mode="sleigh">
+      <span>🛷</span>
+      <span>搭乘雪橇</span>
+    </button>
+    <button type="button" id="btn-daynight" class="dock-btn" aria-pressed="true">
+      <span id="daynight-icon">☀️</span>
+      <span id="daynight-label">切換白天</span>
+    </button>
+    <button type="button" id="btn-replay" class="dock-btn">
+      <span>↻</span>
+      <span>重播建村</span>
+    </button>
+  </nav>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

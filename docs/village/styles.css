@@ -1,0 +1,287 @@
+:root {
+  --glass-dark: rgba(14, 24, 48, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --ink: #f8fafc;
+  --ink-muted: rgba(241, 245, 249, 0.76);
+  --accent-red: #ea4335;
+  --accent-yellow: #fbbc05;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0d1a38;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+#village-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#village-canvas:active {
+  cursor: grabbing;
+}
+
+.valley-badge {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 10;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--glass-dark);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.badge-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.valley-badge h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.badge-zh {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-yellow);
+}
+
+.valley-badge p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.top-right-actions {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pill-btn {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-dark);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  transition: transform 0.14s ease, background 0.2s ease;
+}
+
+.pill-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(25, 42, 78, 0.9);
+}
+
+.pill-link {
+  border-color: rgba(251, 188, 5, 0.45);
+}
+
+.walk-hint {
+  position: fixed;
+  bottom: 86px;
+  left: 50%;
+  transform: translate(-50%, 10px);
+  z-index: 10;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(14, 24, 48, 0.85);
+  border: 1px solid var(--glass-border);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: nowrap;
+}
+
+body[data-mode='walk'] .walk-hint {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.mobile-walk-pad {
+  position: fixed;
+  right: 16px;
+  bottom: 88px;
+  z-index: 11;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-mode='walk'] .mobile-walk-pad {
+  display: flex;
+}
+
+.mobile-walk-pad .pad-row {
+  display: flex;
+  gap: 6px;
+}
+
+.mobile-walk-pad button {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-dark);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  touch-action: none;
+}
+
+.valley-dock {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--glass-dark);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+}
+
+.dock-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.92);
+  border-radius: 999px;
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, transform 0.14s ease, color 0.2s ease;
+}
+
+.dock-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dock-btn.is-active {
+  background: var(--accent-red);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(234, 67, 53, 0.45);
+}
+
+body[data-time='day'] .valley-badge,
+body[data-time='day'] .pill-btn,
+body[data-time='day'] .valley-dock {
+  background: rgba(255, 255, 255, 0.84);
+  color: #132238;
+  border-color: rgba(19, 34, 56, 0.14);
+}
+
+body[data-time='day'] .valley-badge h1 {
+  color: #132238;
+}
+
+body[data-time='day'] .badge-zh {
+  color: #d97706;
+}
+
+body[data-time='day'] .valley-badge p {
+  color: #475569;
+}
+
+body[data-time='day'] .dock-btn {
+  color: #1e293b;
+}
+
+body[data-time='day'] .dock-btn.is-active {
+  color: #ffffff;
+}
+
+@media (max-width: 720px) {
+  .valley-badge {
+    top: 12px;
+    left: 12px;
+    padding: 9px 12px;
+  }
+  .valley-badge h1 {
+    font-size: 16px;
+  }
+  .top-right-actions {
+    top: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+  .pill-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+  .valley-dock {
+    bottom: 14px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .dock-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .walk-hint {
+    bottom: 72px;
+    font-size: 11px;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
