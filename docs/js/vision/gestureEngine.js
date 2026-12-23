@@ -14,23 +14,29 @@ export const SENSITIVITY_PRESETS = Object.freeze({
   relaxed: Object.freeze({
     id: 'relaxed',
     label: '輕鬆',
-    rotateGain: 1.85,
-    angleDeadzone: 0.028, // ~1.6° 靜止防抖
-    smoothAlpha: 0.32,
+    rotateGain: 3.2,
+    tipSwipeGain: 4.5,
+    angleDeadzone: 0.016, // ~0.9° 小幅轉動即有感
+    tipDeadzone: 0.006,
+    smoothAlpha: 0.45,
   }),
   standard: Object.freeze({
     id: 'standard',
     label: '標準',
-    rotateGain: 1.35,
-    angleDeadzone: 0.036, // ~2.1°
-    smoothAlpha: 0.25,
+    rotateGain: 2.25,
+    tipSwipeGain: 3.2,
+    angleDeadzone: 0.024, // ~1.4°
+    tipDeadzone: 0.008,
+    smoothAlpha: 0.35,
   }),
   precise: Object.freeze({
     id: 'precise',
     label: '精準',
-    rotateGain: 0.92,
-    angleDeadzone: 0.048, // ~2.75°
-    smoothAlpha: 0.18,
+    rotateGain: 1.45,
+    tipSwipeGain: 2.1,
+    angleDeadzone: 0.036, // ~2.1°
+    tipDeadzone: 0.011,
+    smoothAlpha: 0.25,
   }),
 });
 
@@ -73,15 +79,15 @@ export function classifyHandPose(landmarks) {
   const ringRatio = d(16) / Math.max(0.15, d(14));
   const pinkyRatio = d(20) / Math.max(0.15, d(18));
 
-  const indexOpen = indexRatio > 1.16 && d(8) > 1.25;
+  const indexOpen = indexRatio > 1.09 && d(8) > 1.1;
   const middleOpen = middleRatio > 1.15 && d(12) > 1.22;
   const ringOpen = ringRatio > 1.14 && d(16) > 1.12;
   const pinkyOpen = pinkyRatio > 1.14 && d(20) > 1.02;
 
-  const indexCurled = indexRatio < 1.06 || d(8) < 1.06;
-  const middleCurled = middleRatio < 1.07 || d(12) < 1.1;
-  const ringCurled = ringRatio < 1.07 || d(16) < 1.02;
-  const pinkyCurled = pinkyRatio < 1.08 || d(20) < 0.94;
+  const indexCurled = indexRatio < 1.05 || d(8) < 1.04;
+  const middleCurled = middleRatio < 1.12 || d(12) < 1.18;
+  const ringCurled = ringRatio < 1.12 || d(16) < 1.12;
+  const pinkyCurled = pinkyRatio < 1.13 || d(20) < 1.04;
 
   // 拇指尖 (4) 與食指尖 (8) 的歸一化距離
   const pinchDist = dist2D(landmarks[4], landmarks[8]) / palmSize;
@@ -93,14 +99,15 @@ export function classifyHandPose(landmarks) {
   }
 
   // 2. 捏合：拇指食指靠近，且「不是握拳」
-  // 確保至少中指／無名指／小指未全部緊握，或食指並未完全捲回掌心
   const notCurledLikeFist = !indexCurled || middleOpen || ringOpen || pinkyOpen;
   if (pinchDist < 0.42 && notCurledLikeFist) {
     return 'pinch';
   }
 
-  // 3. 食指旋鈕：食指明顯伸直，中指／無名指／小指收起
-  if (indexOpen && middleCurled && ringCurled && pinkyCurled) {
+  // 3. 食指旋鈕：食指明顯伸直，且另外三指至少收起兩指（適應真實鏡頭傾斜角度）
+  const curledOtherCount =
+    (middleCurled ? 1 : 0) + (ringCurled ? 1 : 0) + (pinkyCurled ? 1 : 0);
+  if (indexOpen && curledOtherCount >= 2 && !middleOpen) {
     return 'index_knob';
   }
 
@@ -138,6 +145,8 @@ export function createGestureEngine(options = {}) {
   let lastHandCount = 0;
   let activeKnobHandIdx = -1;
   let prevKnobAngle = null;
+  let prevKnobTipX = null;
+  let knobMissFrames = 0;
   let smoothedDelta = 0;
   let rotateVelocity = 0;
 
@@ -165,6 +174,8 @@ export function createGestureEngine(options = {}) {
 
   function resetKnobBaseline() {
     prevKnobAngle = null;
+    prevKnobTipX = null;
+    knobMissFrames = 0;
     smoothedDelta = 0;
     activeKnobHandIdx = -1;
   }
@@ -219,14 +230,9 @@ export function createGestureEngine(options = {}) {
       toggleLights: false,
     };
 
-    if (nowMs < pinchReleaseCooldown) {
-      // 短暫放開冷卻，確保一次捏合只掛一個
-    }
-
     // ---- 追蹤中斷：所有基準重新建立，避免角度跳動 ----
     if (hands.length === 0) {
       if (isPinching) {
-        // 追蹤意外中斷時取消捏合，避免誤掛
         isPinching = false;
         pinchHandIdx = -1;
         lastPinchTip = null;
@@ -239,7 +245,7 @@ export function createGestureEngine(options = {}) {
       palmVelSmooth *= 0.8;
       palmLastMs = null;
       lastHandCount = 0;
-      rotateVelocity *= 0.85;
+      rotateVelocity *= 0.86;
       if (Math.abs(rotateVelocity) > 0.0004) {
         output.rotateDelta = rotateVelocity;
       }
@@ -247,13 +253,11 @@ export function createGestureEngine(options = {}) {
       return output;
     }
 
-    // 偵測每隻手的姿勢
     const poses = hands.map((h) => classifyHandPose(h));
 
     // ---- 衝突優先序 1：捏合掛飾（期間暫停旋轉與切燈）----
     const pinchingIdx = poses.indexOf('pinch');
     if (isPinching) {
-      // 持續捏合中：優先追蹤原本那隻手
       const trackIdx =
         pinchHandIdx >= 0 && pinchHandIdx < hands.length ? pinchHandIdx : pinchingIdx;
       const trackPose = trackIdx >= 0 ? poses[trackIdx] : 'none';
@@ -274,7 +278,6 @@ export function createGestureEngine(options = {}) {
         return output;
       }
 
-      // 放開捏合（非握拳情況下）→ 觸發掛上單一裝飾！
       isPinching = false;
       const releasePos = lastPinchTip || { x: 0.5, y: 0.5 };
       lastPinchTip = null;
@@ -316,44 +319,64 @@ export function createGestureEngine(options = {}) {
       return output;
     }
 
-    // ---- 衝突優先序 2：食指旋鈕（優先選擇正在做食指旋鈕的手，期間不觸發其他操作）----
+    // ---- 衝突優先序 2：食指旋鈕（同時支援「輕轉手腕」與「手指畫圈／左右擺動」）----
     const knobIdx = poses.indexOf('index_knob');
     if (knobIdx >= 0) {
       sawNonFistSinceEntry = true;
       fistArmed = true;
       fistFrames = 0;
       palmXPrev = null;
+      knobMissFrames = 0;
 
-      const angle = getIndexKnobAngle(hands[knobIdx]);
+      const lm = hands[knobIdx];
+      const angle = getIndexKnobAngle(lm);
+      const tipX = 1 - lm[8].x; // 鏡像水平指尖座標
 
       // 換手或剛進入食指旋鈕姿勢 → 重新建立基準，避免角度跳動
       if (knobIdx !== activeKnobHandIdx || prevKnobAngle === null || lastHandCount !== hands.length) {
         activeKnobHandIdx = knobIdx;
         prevKnobAngle = angle;
+        prevKnobTipX = tipX;
         smoothedDelta = 0;
       } else {
-        const rawDelta = wrapAngleDelta(angle - prevKnobAngle);
+        const rawAngleDelta = wrapAngleDelta(angle - prevKnobAngle);
+        const rawTipDelta = tipX - prevKnobTipX;
         prevKnobAngle = angle;
+        prevKnobTipX = tipX;
 
         // 防抖死區：靜止時忽略微小追蹤噪音
-        const effectiveDelta = Math.abs(rawDelta) < preset.angleDeadzone ? 0 : rawDelta;
-        smoothedDelta += (effectiveDelta - smoothedDelta) * preset.smoothAlpha;
+        const effAngle = Math.abs(rawAngleDelta) < preset.angleDeadzone ? 0 : rawAngleDelta;
+        const effTip = Math.abs(rawTipDelta) < preset.tipDeadzone ? 0 : rawTipDelta;
 
-        const applied = smoothedDelta * preset.rotateGain;
-        rotateVelocity = applied;
-        output.rotateDelta = applied;
+        const targetDelta =
+          effAngle * preset.rotateGain + effTip * preset.tipSwipeGain;
+        smoothedDelta += (targetDelta - smoothedDelta) * preset.smoothAlpha;
+
+        rotateVelocity = smoothedDelta;
+        output.rotateDelta = smoothedDelta;
       }
 
       output.activePose = 'index_knob';
       output.isUserRotating = true;
-      output.statusLabel = updateDisplayStatus('食指豎起，輕轉手腕', nowMs);
+      output.statusLabel = updateDisplayStatus('☝️ 食指旋鈕轉動中！', nowMs);
       lastHandCount = hands.length;
       return output;
     }
 
-    // 離開食指旋鈕姿勢：重置基準並平順減速
+    // 離開食指旋鈕時保留 3 幀緩衝，避免單幀噪音重設基準導致卡頓
+    if (activeKnobHandIdx >= 0 && knobMissFrames < 3) {
+      knobMissFrames += 1;
+      rotateVelocity *= 0.88;
+      if (Math.abs(rotateVelocity) > 0.0004) {
+        output.rotateDelta = rotateVelocity;
+      }
+      output.isUserRotating = true;
+      lastHandCount = hands.length;
+      return output;
+    }
+
     resetKnobBaseline();
-    rotateVelocity *= 0.82;
+    rotateVelocity *= 0.84;
     if (Math.abs(rotateVelocity) > 0.0004) {
       output.rotateDelta = rotateVelocity;
     }
